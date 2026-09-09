@@ -383,6 +383,10 @@ def main() -> None:
     metadata["draw"]["suppressExternalWeapon"] = True
     metadata["draw"]["suppressExternalWeaponDuringAttack"] = True
     metadata["draw"]["suppressRuntimeAttackArc"] = True
+    metadata["draw"]["rimLightColor"] = "rgba(253, 186, 116, 0.2)"
+    metadata["draw"]["rimLightBlur"] = 2
+    metadata["draw"]["warmLightStrength"] = 0.65
+    metadata["draw"]["clarityFilter"] = "contrast(1.08) saturate(1.03)"
     metadata["draw"]["frameDistance"] = {
         "run": TARGET_RUN_FRAME_DISTANCE,
         "walk": 24,

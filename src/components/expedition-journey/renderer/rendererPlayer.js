@@ -450,8 +450,10 @@ export function drawPlayerSpriteFrame(ctx, x, y, w, h, direction, invuln, now, d
   ctx.save();
 
   // Set soft golden ambient bloom (rim light glow) before translating context
-  ctx.shadowColor = 'rgba(253, 186, 116, 0.38)';
-  ctx.shadowBlur = 5;
+  ctx.shadowColor = heroAtlas?.draw?.rimLightColor || 'rgba(253, 186, 116, 0.38)';
+  ctx.shadowBlur = Number.isFinite(heroAtlas?.draw?.rimLightBlur)
+    ? heroAtlas.draw.rimLightBlur
+    : 5;
 
   ctx.translate(footX + attackLean + movementLean + hurtShake + dodgeLean, footY + jumpLift + dodgeDuckSink);
   if (knowledgeScale > 1) {
@@ -465,8 +467,11 @@ export function drawPlayerSpriteFrame(ctx, x, y, w, h, direction, invuln, now, d
   // Create offscreen canvas for player sprite to apply real-time warm lighting grading
   // without blending with the main canvas's background pixels (which creates a box).
   const tempCanvas = document.createElement('canvas');
-  tempCanvas.width = Math.ceil(drawWidth);
-  tempCanvas.height = Math.ceil(renderedHeight);
+  // Keep the lighting buffer at the atlas frame's native resolution. Building
+  // it at the smaller world-space draw size and then scaling it again with the
+  // high-DPI game canvas softens Asha's face, armour and cloth detail.
+  tempCanvas.width = Math.ceil(frameWidth);
+  tempCanvas.height = Math.ceil(frameHeight);
   const tempCtx = tempCanvas.getContext('2d');
 
   if (tempCtx) {
@@ -482,23 +487,31 @@ export function drawPlayerSpriteFrame(ctx, x, y, w, h, direction, invuln, now, d
       frameHeight,
       0,
       0,
-      drawWidth,
-      renderedHeight
+      frameWidth,
+      frameHeight
     );
 
     // Apply real-time warm lighting grading (source-atop overlay of a sunset gradient)
     tempCtx.save();
     tempCtx.globalCompositeOperation = 'source-atop';
-    const overlayGrad = tempCtx.createLinearGradient(0, 0, drawWidth, renderedHeight);
-    overlayGrad.addColorStop(0, 'rgba(254, 215, 170, 0.28)'); // warm golden highlights
-    overlayGrad.addColorStop(0.5, 'rgba(251, 146, 60, 0.12)'); // soft orange midtones
-    overlayGrad.addColorStop(1, 'rgba(124, 45, 18, 0.22)'); // deep earthy shadow tones
+    const overlayGrad = tempCtx.createLinearGradient(0, 0, frameWidth, frameHeight);
+    const warmLightStrength = Number.isFinite(heroAtlas?.draw?.warmLightStrength)
+      ? heroAtlas.draw.warmLightStrength
+      : 1;
+    overlayGrad.addColorStop(0, `rgba(254, 215, 170, ${0.28 * warmLightStrength})`); // warm golden highlights
+    overlayGrad.addColorStop(0.5, `rgba(251, 146, 60, ${0.12 * warmLightStrength})`); // soft orange midtones
+    overlayGrad.addColorStop(1, `rgba(124, 45, 18, ${0.22 * warmLightStrength})`); // deep earthy shadow tones
     tempCtx.fillStyle = overlayGrad;
-    tempCtx.fillRect(0, 0, drawWidth, renderedHeight);
+    tempCtx.fillRect(0, 0, frameWidth, frameHeight);
     tempCtx.restore();
 
     // Draw the graded player sprite from the temp canvas onto the main canvas
-    ctx.drawImage(tempCanvas, drawX, drawY);
+    ctx.imageSmoothingEnabled = true;
+    if (heroAtlas?.draw?.imageSmoothingQuality) {
+      ctx.imageSmoothingQuality = heroAtlas.draw.imageSmoothingQuality;
+    }
+    ctx.filter = heroAtlas?.draw?.clarityFilter || 'none';
+    ctx.drawImage(tempCanvas, drawX, drawY, drawWidth, renderedHeight);
   } else {
     ctx.imageSmoothingEnabled = true;
     if (heroAtlas?.draw?.imageSmoothingQuality) {

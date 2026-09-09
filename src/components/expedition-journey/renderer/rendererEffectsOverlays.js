@@ -605,11 +605,12 @@ export function drawPropPlacementEditorOverlayFrame(ctx, current, cameraX, deps)
     }
     getRenderablePlatforms(current).forEach((platform) => {
       const platformId = platform.id || platform.label;
+      const editorPlatformId = platform.editorSourceId || platformId;
       const bounds = getPlatformEditorBounds(platform, cameraX, current);
       if (bounds.x + bounds.width < -80 || bounds.x > CANVAS_WIDTH + 80) return;
       const floor = isJourneyFloorPlatform(platform);
       const blocker = isJourneyBlockerPlatform(platform);
-      const selected = platformId === editor.selectedPlatformId;
+      const selected = editorPlatformId === editor.selectedPlatformId;
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
       ctx.shadowBlur = 3;

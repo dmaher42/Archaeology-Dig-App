@@ -500,10 +500,12 @@ const getJourneyPropRegistryTemplate = (entry = {}) => {
   };
   if (isStandaloneImage) {
     template.imageAssetKey = entry.imageAssetKey || entry.defaultImageAssetKey;
-    if (entry.assetPath) template.assetPath = entry.assetPath;
   } else {
     template.atmosphereAssetKey = entry.id;
   }
+  // Preserve the direct image path for editor-created atlas props too. The
+  // renderer can then use the source PNG while the shared atlas is unavailable.
+  if (entry.assetPath) template.assetPath = entry.assetPath;
   if (Number.isFinite(entry.defaultWidth)) template.width = entry.defaultWidth;
   if (Number.isFinite(entry.defaultHeight)) template.height = entry.defaultHeight;
   if (Number.isFinite(entry.defaultScale)) template.scale = entry.defaultScale;
@@ -631,6 +633,7 @@ export const createJourneyPlatformFromPaletteItem = ({
     x: Math.round(Number(x) || 0),
     y: Math.round(Number(y) || 0),
     label: template.label || `editable ${type}`,
+    editorAuthored: true,
     invisible: template.invisible !== false,
   };
   if (roomKey && roomKey !== 'exterior' && roomKey.includes('chamber')) {
@@ -795,6 +798,7 @@ export const createJourneyPropFromPaletteItem = ({
     delete next.sectionId;
     next.sceneId = roomKey;
   }
+  if (!next.depth && next.layer === 'foreground') next.depth = 'route-edge';
   return next;
 };
 
@@ -1032,7 +1036,14 @@ export const restoreJourneyPropEditorState = (saved = {}) => {
     if (saved[key] && typeof saved[key] === 'object') result[key] = { ...saved[key] };
   });
   JOURNEY_PROP_EDITOR_ARRAY_KEYS.forEach((key) => {
-    if (Array.isArray(saved[key])) result[key] = saved[key].map(item => ({ ...item }));
+    if (Array.isArray(saved[key])) result[key] = saved[key].map((item) => {
+      const restored = { ...item };
+      if (key === 'createdProps' && !restored.depth && restored.layer === 'foreground') {
+        restored.depth = 'route-edge';
+      }
+      if (key === 'createdPlatforms') restored.editorAuthored = true;
+      return restored;
+    });
   });
   JOURNEY_PROP_EDITOR_SET_KEYS.forEach((key) => {
     if (Array.isArray(saved[key])) result[key] = new Set(saved[key]);
@@ -1950,7 +1961,8 @@ export const makeInitialState = ({ targetCivilisation, permanentUpgradeIds = [],
   collectedSecretIds: new Set(),
   collectedObjectiveIds: new Set(),
   collectedBossKeyIds: new Set(),
-  enemies: getJourneyEnemies(targetCivilisation).map(makeEnemy),
+  enemies: getJourneyEnemies(targetCivilisation).filter(enemy => !enemy.id?.endsWith('-bridge-1') && enemy.id !== 'scarab-bridge-2').map(makeEnemy),
+  desertEntryCollapseState: { state: 'intact', timer: 0, scarabWaveTriggered: false, scorpionTriggered: false, encounterCleared: false },
   enemiesDisabled: false,
   scorpionNestBlockNoticeCooldown: 0,
   miniBosses: getJourneyMiniBosses(targetCivilisation).map(makeMiniBoss),

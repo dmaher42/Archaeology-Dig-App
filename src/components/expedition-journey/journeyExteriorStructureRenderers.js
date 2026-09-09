@@ -166,6 +166,8 @@ export function drawOpeningPyramidMasonryBackFrame(ctx, cameraX, now = 0, curren
 }
 
 export function drawLostBridgeRavineDepthFrame(ctx, platforms, cameraX, current, deps) {
+  const collapse = current?.desertEntryCollapseState;
+  if (!collapse || collapse.state === 'intact') return false;
   const {
     CANVAS_HEIGHT,
     GROUND_Y,
@@ -178,13 +180,96 @@ export function drawLostBridgeRavineDepthFrame(ctx, platforms, cameraX, current,
     LOST_BRIDGE_RAVINE_THROAT_TOP_OFFSET,
     getLostBridgeDeckBounds,
     getLostBridgeRavineFloorPlacement,
+    getDesertEntryVisualGroundOffsetY,
     isHorizontallyVisible,
     lostBridgeAssetsRef,
     worldToScreenX,
   } = deps;
     const editorPlacement = getLostBridgeRavineFloorPlacement(current);
-    if (!editorPlacement) return false;
     const deckBounds = getLostBridgeDeckBounds(platforms || []);
+    if (collapse) {
+      const progress = collapse.state === 'collapsed'
+        ? 1
+        : Math.max(0.03, Math.min(1, (collapse.timer - 0.55) / 1.65));
+      const fullWidth = DESERT_ENTRY_COLLAPSE.fissureEndX - DESERT_ENTRY_COLLAPSE.fissureStartX;
+      const width = fullWidth * progress;
+      const worldLeft = DESERT_ENTRY_COLLAPSE.fissureStartX + (fullWidth - width) / 2;
+      const x = worldToScreenX(worldLeft, cameraX);
+      const fissureCenterX = (DESERT_ENTRY_COLLAPSE.fissureStartX + DESERT_ENTRY_COLLAPSE.fissureEndX) / 2;
+      const visualGroundOffsetY = typeof getDesertEntryVisualGroundOffsetY === 'function'
+        ? getDesertEntryVisualGroundOffsetY(fissureCenterX, GROUND_Y, current)
+        : 0;
+      const ravineRoadPlaneLift = 112;
+      const visualGroundY = GROUND_Y + visualGroundOffsetY - ravineRoadPlaneLift;
+      const top = visualGroundY - 16;
+      const collapseRavinePlacement = editorPlacement?.prop?.imageAssetKey === 'desertEntryCollapseRavine'
+        ? editorPlacement
+        : null;
+      const collapseRavineAssetKey = collapseRavinePlacement?.prop?.imageAssetKey || 'desertEntryCollapseRavine';
+      const collapseRavineAssetPath = collapseRavinePlacement?.prop?.assetPath
+        || LOST_BRIDGE_RAVINE_FLOOR_VARIANT_SRCS.desertEntryCollapseRavine;
+      const ravineArt = lostBridgeAssetsRef.current?.floorBlends?.[collapseRavineAssetKey]
+        || lostBridgeAssetsRef.current?.floorBlends?.[collapseRavineAssetPath]
+        || lostBridgeAssetsRef.current?.floorBlends?.desertEntryCollapseRavine;
+      const gradient = ctx.createLinearGradient(0, top, 0, CANVAS_HEIGHT + 30);
+      gradient.addColorStop(0, 'rgba(91, 49, 18, 0.92)');
+      gradient.addColorStop(0.18, 'rgba(35, 20, 12, 0.98)');
+      gradient.addColorStop(1, 'rgba(2, 3, 7, 1)');
+      ctx.save();
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.moveTo(x - 42, top + 2);
+      ctx.lineTo(x + width * 0.18, top + 30);
+      ctx.lineTo(x + width * 0.42, top + 12);
+      ctx.lineTo(x + width * 0.62, top + 34);
+      ctx.lineTo(x + width + 42, top + 4);
+      ctx.lineTo(x + width + 90, CANVAS_HEIGHT + 40);
+      ctx.lineTo(x - 90, CANVAS_HEIGHT + 40);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(245, 183, 92, 0.7)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x - 36, top + 2);
+      ctx.lineTo(x + width * 0.18, top + 30);
+      ctx.lineTo(x + width * 0.42, top + 12);
+      ctx.lineTo(x + width * 0.62, top + 34);
+      ctx.lineTo(x + width + 36, top + 4);
+      ctx.stroke();
+      if (ravineArt?.naturalWidth && ravineArt?.naturalHeight) {
+        const artPad = Math.min(340, fullWidth * 0.2);
+        const artWorldLeft = collapseRavinePlacement?.drawWorldLeft
+          ?? DESERT_ENTRY_COLLAPSE.fissureStartX - artPad;
+        const artWidth = collapseRavinePlacement?.width ?? fullWidth + artPad * 2;
+        const artX = worldToScreenX(artWorldLeft, cameraX);
+        const artHeight = collapseRavinePlacement?.height ?? 500;
+        const artRoadSurfaceRatio = 0.405;
+        const artY = collapseRavinePlacement?.drawY
+          ?? visualGroundY - artHeight * artRoadSurfaceRatio;
+        const editorAlpha = Number.isFinite(collapseRavinePlacement?.prop?.alpha)
+          ? collapseRavinePlacement.prop.alpha
+          : 1;
+        ctx.globalAlpha = Math.max(0.18, progress) * editorAlpha;
+        ctx.filter = collapseRavinePlacement?.prop?.colorGradeFilter
+          || 'sepia(3%) saturate(76%) brightness(84%) contrast(106%)';
+        ctx.drawImage(ravineArt, artX, artY, artWidth, artHeight);
+        ctx.filter = 'none';
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+      if (current.renderStats) current.renderStats.lostBridgeRavineDepth = {
+        x: Math.round(worldLeft),
+        width: Math.round(width),
+        visualMode: ravineArt?.naturalWidth
+          ? 'active-route-painted-ravine-insert'
+          : 'active-route-procedural-fissure-fallback',
+        paintedRavineLoaded: Boolean(ravineArt?.naturalWidth),
+        roadPlaneY: Math.round(visualGroundY),
+        editorControlled: Boolean(collapseRavinePlacement),
+        floorBlendAssetKey: collapseRavineAssetKey,
+      };
+      return true;
+    }
     const bounds = deckBounds || {
       left: editorPlacement.drawWorldLeft + editorPlacement.width * 0.18,
       right: editorPlacement.drawWorldLeft + editorPlacement.width * 0.82,
@@ -201,6 +286,13 @@ export function drawLostBridgeRavineDepthFrame(ctx, platforms, cameraX, current,
     if (!isHorizontallyVisible(drawWorldLeft, drawW, cameraX, 180)) return false;
 
     ctx.save();
+    if (collapse.state === 'fracturing') {
+      const reveal = Math.max(0.03, Math.min(1, (collapse.timer - 0.55) / 1.65));
+      const revealWidth = drawW * reveal;
+      ctx.beginPath();
+      ctx.rect(drawX + (drawW - revealWidth) / 2, 0, revealWidth, CANVAS_HEIGHT + 48);
+      ctx.clip();
+    }
     const drawX = worldToScreenX(drawWorldLeft, cameraX);
     const ravineFallWorldLeft = bounds.left + LOST_BRIDGE_RAVINE_FALL_SIDE_PAD * 0.82;
     const ravineFallWorldRight = bounds.right - LOST_BRIDGE_RAVINE_FALL_SIDE_PAD * 0.72;
@@ -364,6 +456,7 @@ export function drawLostBridgeRavineDepthFrame(ctx, platforms, cameraX, current,
 }
 
 export function drawLostBridgeRavineForegroundVoidFrame(ctx, platforms, cameraX, current, deps) {
+  if (current?.desertEntryCollapseState?.state !== 'collapsed') return false;
   const {
     CANVAS_HEIGHT,
     GROUND_Y,
@@ -440,6 +533,7 @@ export function drawLostBridgeRavineForegroundVoidFrame(ctx, platforms, cameraX,
 }
 
 export function drawLostBridgeStructureFrame(ctx, platforms, cameraX, current, deps) {
+  if (current?.desertEntryCollapseState?.state !== 'collapsed') return false;
   const {
     LOST_BRIDGE_ASSET_VERSION,
     LOST_BRIDGE_STRUCTURE_DECK_TOP_FRAC,
@@ -970,3 +1064,4 @@ export function useJourneyExteriorStructureRenderers(deps) {
     ),
   };
 }
+import { DESERT_ENTRY_COLLAPSE } from './journeyDesertEntryCollapse.js';

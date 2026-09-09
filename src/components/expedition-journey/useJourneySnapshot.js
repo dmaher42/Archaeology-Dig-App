@@ -326,6 +326,10 @@ export function useJourneySnapshot({
         jumpCutFeedbackTimer: Number((current.player.jumpCutFeedbackTimer || 0).toFixed(2)),
       },
       playerFacing: current.player.direction >= 0 ? 'right' : 'left',
+      desertEntryCollapseState: current.desertEntryCollapseState
+        ? { ...current.desertEntryCollapseState }
+        : null,
+      desertEntryRavineVisualState: current.renderStats?.lostBridgeRavineDepth || null,
       playerSpriteLoaded: Boolean(playerSpriteRef.current.loaded),
       playerHeroSpriteLoaded: Boolean(playerSpriteRef.current.heroLoaded),
       playerLegacySpriteLoaded: Boolean(playerSpriteRef.current.legacyLoaded),

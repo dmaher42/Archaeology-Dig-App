@@ -90,6 +90,15 @@ export function useJourneyPlacementEditorPointerHandlers({
     return () => document.removeEventListener('contextmenu', handleContextMenu);
   }, [canvasRef, propPlacementEditorRef]);
 
+  const resolveEditorPlatform = (platform) => {
+    if (!platform) return { id: null, platform: null };
+    const id = platform.editorSourceId || platform.id || platform.label;
+    return {
+      id,
+      platform: getPlatformEditorBasePlatformById(id) || platform,
+    };
+  };
+
   const handlePointerDown = (e) => {
     const editor = propPlacementEditorRef.current;
     if (import.meta.env.DEV && editor.enabled) {
@@ -190,9 +199,9 @@ export function useJourneyPlacementEditorPointerHandlers({
               editor.selectedPropId = entity.id;
               editor.dragging = { kind: 'prop', propId: entity.id, offsetX: pointer.worldX - entity.x, offsetY: pointer.worldY - entity.y };
             } else if (kind === 'platform') {
-              const platformId = entity.id || entity.label;
+              const { id: platformId, platform } = resolveEditorPlatform(entity);
               editor.selectedPlatformId = platformId;
-              editor.dragging = { kind: 'platform', platformId, offsetX: pointer.worldX - entity.x, offsetY: pointer.worldY - entity.y };
+              editor.dragging = { kind: 'platform', platformId, offsetX: pointer.worldX - platform.x, offsetY: pointer.worldY - platform.y };
             } else if (kind === 'hazard') {
               editor.selectedHazardId = entity.id;
               editor.dragging = { kind: 'hazard', hazardId: entity.id, offsetX: pointer.worldX - entity.x, offsetY: pointer.screenY - entity.y };
@@ -285,7 +294,8 @@ export function useJourneyPlacementEditorPointerHandlers({
         return;
       }
       editor.selectedPropId = selectedProp?.id || null;
-      editor.selectedPlatformId = selectedPlatform ? selectedPlatform.id || selectedPlatform.label : null;
+      const selectedPlatformSource = resolveEditorPlatform(selectedPlatform);
+      editor.selectedPlatformId = selectedPlatformSource.id;
       editor.selectedHazardId = selectedHazard?.id || null;
       editor.selectedArchId = selectedArch?.editorId || null;
       editor.selectedCheckpointId = selectedCheckpoint?.id || null;
@@ -294,7 +304,7 @@ export function useJourneyPlacementEditorPointerHandlers({
       const selectedLockKey = selectedProp
         ? `prop:${selectedProp.id}`
         : selectedPlatform
-          ? `platform:${selectedPlatform.id || selectedPlatform.label}`
+          ? `platform:${selectedPlatformSource.id}`
         : selectedHazard
           ? `hazard:${selectedHazard.id}`
         : selectedArch
@@ -322,9 +332,9 @@ export function useJourneyPlacementEditorPointerHandlers({
       } else if (selectedPlatform) {
         editor.dragging = {
           kind: 'platform',
-          platformId: selectedPlatform.id || selectedPlatform.label,
-          offsetX: pointer.worldX - selectedPlatform.x,
-          offsetY: pointer.worldY - selectedPlatform.y,
+          platformId: selectedPlatformSource.id,
+          offsetX: pointer.worldX - selectedPlatformSource.platform.x,
+          offsetY: pointer.worldY - selectedPlatformSource.platform.y,
         };
         e.currentTarget.setPointerCapture?.(e.pointerId);
       } else if (selectedHazard) {

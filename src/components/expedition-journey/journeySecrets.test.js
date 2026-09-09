@@ -29,6 +29,7 @@ import {
   getJourneyPropRoomId,
   isForgottenMuralRelicSlidePuzzleSolved,
   makeEnemy,
+  restoreJourneyPropEditorState,
   snapJourneyPropCoordinate,
 } from './journeyUtils.js';
 import { CHECKPOINTS, CHINA_ENEMIES, ENEMIES, HIDDEN_ROUTES, RELIC_SHARDS, SCARAB_SEAL_TRIGGER, STORY_PROPS } from './journeyLevelData.js';
@@ -607,6 +608,7 @@ test('journey prop editor palette includes reusable Lost Site prop registry entr
       template: {
         type: 'atmosphere-prop',
         atmosphereAssetKey: 'cracked_stone_blocks',
+        assetPath: 'assets/expedition/environment/egypt-atmosphere/props/lost-site-expedition/cracked_stone_blocks.png',
         scale: 1,
         layer: 'foreground',
         collidable: false,
@@ -881,6 +883,39 @@ test('journey prop editor creates and duplicates props using canonical prop fiel
   assert.equal(duplicate.brightness, 1.2);
 });
 
+test('journey editor keeps foreground palette props visible and selectable over the collapse ravine', () => {
+  const created = createJourneyPropFromPaletteItem({
+    paletteItem: {
+      label: 'Broken Column',
+      template: {
+        type: 'atmosphere-prop',
+        atmosphereAssetKey: 'broken_column',
+        layer: 'foreground',
+      },
+    },
+    roomId: 'desert-entry',
+    x: 5020,
+    y: 520,
+  });
+  assert.equal(created.depth, 'route-edge');
+
+  const restored = restoreJourneyPropEditorState({
+    createdProps: [{ ...created, depth: undefined }],
+  });
+  assert.equal(restored.createdProps[0].depth, 'route-edge');
+  assert.match(journeyEditorLogicSource, /if \(!floorOnly && platform\.invisible && isFloor\) return false;/);
+  assert.match(
+    journeyEditorLogicSource,
+    /const selectedSolidPlatform[\s\S]{0,220}findEditablePlatformAt\(pointer\.screenX, pointer\.screenY, \{ includeFloors: false \}\)/,
+    'collapsed invisible slabs should remain selectable through their visible green editor boxes',
+  );
+  assert.match(journeyEditorLogicSource, /const livePlatform = getRenderablePlatforms\(current\)/);
+  assert.match(journeyEditorLogicSource, /livePlatform\?\.editorSourceId \|\| editor\.selectedPlatformId/);
+  assert.match(journeyEditorPointerHandlersSource, /const resolveEditorPlatform = \(platform\) =>/);
+  assert.match(journeyEditorPointerHandlersSource, /platform\.editorSourceId \|\| platform\.id \|\| platform\.label/);
+  assert.match(journeyEditorPointerHandlersSource, /offsetX: pointer\.worldX - selectedPlatformSource\.platform\.x/);
+});
+
 test('journey prop placement export can merge updates, additions, and deletions into story props', () => {
   const existingProps = [
     { id: 'tablet-a', sectionId: 'desert-entry', type: 'atmosphere-prop', x: 100, y: 200, depth: 'midground' },
@@ -964,6 +999,7 @@ test('journey platform palette keeps blocker tools compact and editable', () => 
 
   assert.equal(created.collision, 'blocker');
   assert.equal(created.blockerShape, 'left-slant');
+  assert.equal(created.editorAuthored, true);
 
   const edited = applyJourneyPlatformPlacementEdit(created, {
     width: 36,
@@ -1186,7 +1222,7 @@ test('journey editor platform overlays follow the vertical camera during climb s
   assert.match(platformBoundsSource, /platform\.y \+ verticalOffset/);
   assert.match(journeyComponentSource, /getPlatformEditorBounds\(platform,\s*cameraX,\s*current\)/);
   assert.match(journeyComponentSource, /getPlatformEditorBounds\(selectedPlatform,\s*cameraX,\s*current\)/);
-  assert.match(journeyEditorLogicSource, /kind:\s*'platform'[\s\S]*?offsetY:\s*pointer\.worldY - selectedPlatform\.y/);
+  assert.match(journeyEditorLogicSource, /kind:\s*'platform'[\s\S]*?offsetY:\s*pointer\.worldY - selectedPlatformSource\.platform\.y/);
   assert.match(journeyEditorLogicSource, /editor\.dragging\.kind === 'platform'[\s\S]*?const rawY = pointer\.worldY - editor\.dragging\.offsetY/);
 });
 
@@ -3326,6 +3362,10 @@ test('Egypt Journey uses the Asha atlas through the existing player renderer', (
   assert.equal(ashaReferenceWarriorDodgePreviewAtlas.status, 'approved-asha-reference-warrior-dodge-backstep-tone-matched');
   assert.equal(ashaReferenceWarriorDodgePreviewAtlas.draw.rowScaleMultipliers.run, 0.965);
   assert.equal(ashaReferenceWarriorDodgePreviewAtlas.draw.rowScaleMultipliers.attack_pick_swing_sweep, 1.16);
+  assert.equal(ashaReferenceWarriorDodgePreviewAtlas.draw.rimLightBlur, 2);
+  assert.equal(ashaReferenceWarriorDodgePreviewAtlas.draw.warmLightStrength, 0.65);
+  assert.equal(ashaReferenceWarriorDodgePreviewAtlas.draw.clarityFilter, 'contrast(1.08) saturate(1.03)');
+  assert.match(journeyComponentSource, /ctx\.filter = heroAtlas\?\.draw\?\.clarityFilter \|\| 'none'/);
   assert.equal(ashaReferenceWarriorDodgePreviewAtlas.draw.frameScaleMultipliers.attack_pick_swing_alt_03, 1.3);
   assert.match(journeyComponentSource, /characterId:\s*'asha-reference-warrior'/);
   assert.match(journeyComponentSource, /asha-final-production-spritesheet\.json/);
@@ -4448,7 +4488,11 @@ test('environment interactions include reactive foreground and movement elements
   assert.match(platforms, /respawn:/);
 });
 
-test('necropolis rebuild retires standalone ravine bridge visuals and preserves assets for a future authored bridge pass', () => {
+test('Desert Entry collapse owns a production ravine insert while preserving retired bridge assets', () => {
+  const placedCollapseRavine = STORY_PROPS.find(prop => prop.id === 'desert-entry-collapse-ravine-art');
+  assert.equal(placedCollapseRavine?.imageAssetKey, 'desertEntryCollapseRavine');
+  assert.equal(placedCollapseRavine?.depth, 'background');
+  assert.equal(placedCollapseRavine?.collidable, false);
   assert.match(journeyComponentSource, /lost-bridge-structure-cutout-2026-06-08\.png/);
   assert.match(journeyComponentSource, /lost-bridge-ravine-drop-strip-clean-edge-2026-06-09\.png/);
   assert.match(journeyComponentSource, /lost-bridge-ravine-test-wide-2026-06-09\.png/);
@@ -4478,7 +4522,13 @@ test('necropolis rebuild retires standalone ravine bridge visuals and preserves 
   );
   assert.match(journeyComponentSource, /ravineProps\.find\(item => item\.id === selectedId\) \|\| ravineProps\[ravineProps\.length - 1\]/);
   assert.match(journeyComponentSource, /const editorPlacement = getLostBridgeRavineFloorPlacement\(current\)/);
-  assert.match(journeyComponentSource, /if \(!editorPlacement\) return false;/);
+  assert.match(journeyComponentSource, /desert-entry-collapse-ravine-side-on-cutout-2026-07-11\.png/);
+  assert.match(journeyComponentSource, /collapseRavinePlacement = editorPlacement\?\.prop\?\.imageAssetKey === 'desertEntryCollapseRavine'/);
+  assert.match(journeyComponentSource, /artWorldLeft = collapseRavinePlacement\?\.drawWorldLeft/);
+  assert.match(journeyComponentSource, /artY = collapseRavinePlacement\?\.drawY/);
+  assert.match(journeyComponentSource, /if \(collapse\) \{/);
+  assert.match(journeyComponentSource, /visualMode: ravineArt\?\.naturalWidth[\s\S]*?'active-route-painted-ravine-insert'/);
+  assert.match(journeyComponentSource, /paintedRavineLoaded: Boolean\(ravineArt\?\.naturalWidth\)/);
   assert.match(journeyComponentSource, /const deckBounds = getLostBridgeDeckBounds\(platforms \|\| \[\]\)/);
   assert.match(journeyComponentSource, /const bounds = deckBounds \|\|/);
   assert.match(journeyComponentSource, /activeRavineAssetKey/);
@@ -4498,8 +4548,8 @@ test('necropolis rebuild retires standalone ravine bridge visuals and preserves 
   assert.match(journeyComponentSource, /&& !DESERT_ENTRY_LAYERED_NECROPOLIS_OWNS_RAVINE_VISUALS[\s\S]*?drawLostBridgeStructure\(ctx, renderablePlatforms, cameraX, current\)/);
   assert.match(
     journeyComponentSource,
-    /nonBridgePlatforms\.forEach\(\(platform\) => drawPlatform\(ctx, platform, cameraX, current\)\);\s+if \(!chamberSceneActive && !DESERT_ENTRY_LAYERED_NECROPOLIS_OWNS_RAVINE_VISUALS\) \{[\s\S]*?drawLostBridgeRavineDepth\(ctx, renderablePlatforms, cameraX, current\);[\s\S]*?\}\s+bridgePlatforms\.forEach\(\(platform\) => drawPlatform\(ctx, platform, cameraX, current\)\);/,
-    'retired ravine art should not draw over the necropolis lane, while the bridge renderer remains available for a future bridge rebuild',
+    /current\.desertEntryCollapseState\?\.state !== 'intact'[\s\S]*?drawLostBridgeRavineDepth\(ctx, renderablePlatforms, cameraX, current\);[\s\S]*?bridgePlatforms\.forEach\(\(platform\) => drawPlatform\(ctx, platform, cameraX, current\)\);[\s\S]*?getZIndexSortedRenderableStoryProps\(current\)/,
+    'collapse ravine art should remain behind bridge platforms and route-edge props',
   );
   assert.match(journeyComponentSource, /layer:\s*'above-floor-below-bridge-platforms'/);
   assert.match(journeyComponentSource, /lostBridgeRavineStripBounds/);
@@ -5017,12 +5067,13 @@ test('Egypt atmosphere prop pack is registered and drawn through existing story 
 });
 
 test('Lost Site Expedition prop asset pack has editor registry entries, PNGs, and atlas regions', () => {
-  assert.equal(lostSitePropRegistry.length, 109);
+  assert.equal(lostSitePropRegistry.length, 110);
   const registryIds = new Set(lostSitePropRegistry.map(entry => entry.id));
   assert.equal(registryIds.has('standingPillar'), false, 'removed weak standing column should not be available in the prop editor');
   assert.equal(registryIds.has('stoneDoorFrame'), false, 'removed weak temple arch should not be available in the prop editor');
   assert.ok(registryIds.has('routeGateFront'), 'route gate front should be available in the prop editor');
   assert.ok(registryIds.has('routeGateBack'), 'route gate back should be available in the prop editor');
+  assert.ok(registryIds.has('desertEntryCollapseRavine'), 'the active Desert Entry ravine should be available in the prop editor');
   assert.ok(registryIds.has('ledgeHelperCarvedMasonryClimb'), 'carved masonry ledge helper should be available in the prop editor');
   assert.ok(registryIds.has('ledgeHelperExcavationAssistKit'), 'excavation assist ledge helper should be available in the prop editor');
   assert.ok(registryIds.has('ledgeHelperBlendedRuinLedge'), 'blended ruin ledge helper should be available in the prop editor');
@@ -5102,6 +5153,14 @@ test('Lost Site Expedition prop asset pack has editor registry entries, PNGs, an
   assert.equal(templeApproachRampPaletteItem?.template?.assetContactYRatio, 1);
   assert.equal(templeApproachRampPaletteItem?.template?.widthScale, 1);
   assert.equal(templeApproachRampPaletteItem?.template?.collidable, false);
+  const collapseRavinePaletteItem = editorPalette.find(item => item.imageAssetKey === 'desertEntryCollapseRavine');
+  assert.equal(collapseRavinePaletteItem?.label, 'Desert Entry Collapse Ravine');
+  assert.equal(collapseRavinePaletteItem?.category, 'Ravine Bridge');
+  assert.equal(collapseRavinePaletteItem?.template?.type, 'image-prop');
+  assert.equal(collapseRavinePaletteItem?.template?.depth, 'background');
+  assert.equal(collapseRavinePaletteItem?.template?.width, 2162);
+  assert.equal(collapseRavinePaletteItem?.template?.height, 500);
+  assert.equal(collapseRavinePaletteItem?.template?.assetContactYRatio, 0.405);
   const ravineFloorPaletteItem = editorPalette.find(item => item.imageAssetKey === 'lostBridgeRavineFloor');
   assert.equal(ravineFloorPaletteItem?.category, 'Ravine Bridge');
   assert.equal(ravineFloorPaletteItem?.template?.type, 'image-prop');

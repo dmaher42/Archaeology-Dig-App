@@ -104,6 +104,8 @@ import {
 } from './journeyConstants';
 import {
   DISCOVERY_ENTRANCE,
+  DESERT_ENTRY_COLLAPSE_TRIGGER,
+  ENEMIES,
   ENVIRONMENT_EVENTS,
   ENVIRONMENT_INTERACTIONS,
   GATE,
@@ -165,6 +167,7 @@ import {
   MUMMIFICATION_HOLD_DURATIONS,
   SCRIBE_CHAMBER_PUZZLE,
 } from './journeySacredRooms';
+import { updateDesertEntryCollapse } from './journeyDesertEntryCollapse.js';
 import {
   clamp,
   createForgottenMuralRelicSlidePuzzleTiles,
@@ -1290,6 +1293,26 @@ export function useJourneySimulation({
     }
 
     current.trapStates ??= {};
+    if (scopedJourneyAssetPacks.isEgyptJourney && !isInteriorChamberScene(current)) {
+      const collapseEvents = updateDesertEntryCollapse(current, dt, ENEMIES);
+      if (collapseEvents.includes('fracture-start')) {
+        current.notice = 'The processional road groans beneath the sand.';
+        current.cameraShakeTimer = Math.max(current.cameraShakeTimer, 2.8);
+        current.cameraShakeStrength = Math.max(current.cameraShakeStrength, 0.2);
+        player.vx *= 0.35;
+        audioControls?.playExpeditionSfx?.('bridgeStoneCrack');
+      }
+      if (current.desertEntryCollapseState.state === 'fracturing') {
+        const timer = current.desertEntryCollapseState.timer;
+        if (timer > 0.78 && timer < 2.18) player.vx *= 0.72;
+      }
+      if (collapseEvents.includes('collapse-complete')) {
+        current.notice = 'The road tears open. Broken slabs are the only way across.';
+        addCombatEffect(current, { type: 'environment-dust', x: (DESERT_ENTRY_COLLAPSE_TRIGGER?.x || player.x) + 180, y: GROUND_Y, color: 'rgba(188, 121, 55, 0.78)', timer: 1.2, maxTimer: 1.2 });
+      }
+      if (collapseEvents.includes('scarabs-emerge')) current.notice = 'Scarabs boil out of the disturbed rubble.';
+      if (collapseEvents.includes('scorpion-emerges')) current.notice = 'A scorpion heaves itself from the far-side masonry.';
+    }
     current.trapProjectiles = (current.trapProjectiles || [])
       .map(projectile => ({
         ...projectile,
@@ -3080,6 +3103,21 @@ export function useJourneySimulation({
         return;
       }
       if (!isEntityActiveInScene(e, current)) return;
+      if (e.emergenceTimer > 0) {
+        e.emergenceTimer = Math.max(0, e.emergenceTimer - dt);
+        e.attackWindup = 0;
+        e.attackTimer = 0;
+        e.attackReady = false;
+        if (Math.random() < dt * 8) addCombatEffect(current, {
+          type: 'environment-dust',
+          x: e.x + e.width / 2,
+          y: e.y + e.height,
+          color: e.type === 'scorpion' ? 'rgba(151, 92, 40, 0.78)' : 'rgba(190, 127, 61, 0.66)',
+          timer: e.type === 'scorpion' ? 0.72 : 0.42,
+          maxTimer: e.type === 'scorpion' ? 0.72 : 0.42,
+        });
+        return;
+      }
       const activeBossDomain = current.bossDomain
         && !current.defeatedMiniBosses.has(current.bossDomain.bossId)
         ? current.bossDomain

@@ -188,11 +188,16 @@ export function useJourneyPlacementEditor({
   const getPropEditorSelectedPlatform = useCallback((current = stateRef.current) => {
     const editor = propPlacementEditorRef.current;
     if (!editor.selectedPlatformId) return null;
-    const basePlatform = getPlatformEditorBasePlatformById(editor.selectedPlatformId);
+    const livePlatform = getRenderablePlatforms(current)
+      .find(platform => (
+        (platform.editorSourceId || platform.id || platform.label) === editor.selectedPlatformId
+      ));
+    const sourcePlatformId = livePlatform?.editorSourceId || editor.selectedPlatformId;
+    const basePlatform = getPlatformEditorBasePlatformById(sourcePlatformId) || livePlatform;
     const platform = getEditedPlatform(basePlatform);
-    if (!platform || !isPlatformAvailable(platform, current)) return null;
+    if (!platform || (!livePlatform && !isPlatformAvailable(platform, current))) return null;
     return platform;
-  }, [getEditedPlatform, getPlatformEditorBasePlatformById]);
+  }, [getEditedPlatform, getPlatformEditorBasePlatformById, getRenderablePlatforms]);
 
   const getPropEditorSelectedHazard = useCallback((current = stateRef.current) => {
     const editor = propPlacementEditorRef.current;
@@ -459,6 +464,7 @@ export function useJourneyPlacementEditor({
     return getRenderablePlatforms(current)
       .filter((platform) => {
         const isFloor = isJourneyFloorPlatform(platform);
+        if (!floorOnly && platform.invisible && isFloor) return false;
         if (floorOnly) return isFloor;
         return includeFloors || !isFloor;
       })

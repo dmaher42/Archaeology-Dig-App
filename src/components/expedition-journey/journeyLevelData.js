@@ -5,12 +5,19 @@ import {
   SCRIBE_CHAMBER_EXTERIOR_DOORWAY_X,
   SCRIBE_CHAMBER_EXTERIOR_STRUCTURE_X,
 } from './journeyConstants.js';
+import { DESERT_ENTRY_COLLAPSE, DESERT_ENTRY_COLLAPSE_SAFE_FLOOR } from './journeyDesertEntryCollapse.js';
 
 const JY = (y) => y + JOURNEY_VERTICAL_OFFSET;
 const X = scaleJourneyX;
 const MUMMIFICATION_EXTERIOR_X = (x) => X(x + 70);
 const SACRED_MURAL_APPROACH_X = sacredMuralExteriorX;
 const SACRED_SCRIBE_APPROACH_X = sacredScribeExteriorX;
+const DESERT_ENTRY_COLLAPSE_RAVINE_WIDTH = Math.round(
+  (DESERT_ENTRY_COLLAPSE.fissureEndX - DESERT_ENTRY_COLLAPSE.fissureStartX) * 1.4,
+);
+const DESERT_ENTRY_COLLAPSE_RAVINE_CENTER_X = Math.round(
+  (DESERT_ENTRY_COLLAPSE.fissureStartX + DESERT_ENTRY_COLLAPSE.fissureEndX) / 2,
+);
 
 export const JOURNEY_TOOLS = [
   { id: 'brush', name: 'Reed Brush', emoji: 'ðŸ–Œï¸', icon: 'B' },
@@ -40,6 +47,7 @@ export const TOOL_LAYOUT = [
 
 export const PLATFORMS = [
   { id: 'desert-entry-floor-opening', x: X(0), y: GROUND_Y, width: X(405), height: 60, label: 'desert track before the ravine' },
+  DESERT_ENTRY_COLLAPSE_SAFE_FLOOR,
   { id: 'desert-entry-floor-after-ravine', x: X(580), y: GROUND_Y, width: X(2360) - X(580), height: 60, label: 'desert track after the ravine bridge' },
   { id: 'temple-floor', x: X(2360), y: GROUND_Y, width: X(1650), height: 60, label: 'temple floor' },
   { id: 'catacomb-path-floor', x: X(4010), y: GROUND_Y, width: X(1900), height: 60, label: 'catacomb path' },
@@ -147,6 +155,17 @@ export const PLATFORMS = [
   { x: X(8225), y: JY(268), width: 118, height: 18, label: 'final evidence step' },
   { x: X(8305), y: JY(292), width: 170, height: 18, label: 'guardian approach rest' },
 ];
+
+export const DESERT_ENTRY_COLLAPSE_TRIGGER = Object.freeze({
+  id: 'desert-entry-collapse-trigger',
+  sectionId: 'desert-entry',
+  x: DESERT_ENTRY_COLLAPSE.triggerX,
+  width: X(54),
+});
+
+export const DESERT_ENTRY_COLLAPSE_PLATFORMS = Object.freeze(
+  PLATFORMS.filter(platform => String(platform.id || '').startsWith('lost-bridge-')),
+);
 
 export const SCARAB_SEAL_TRIGGER = {
   id: 'scarab-seal-trigger',
@@ -1174,6 +1193,27 @@ export const SECTION_COPY = Object.fromEntries(SECTIONS.map(section => [
 
 export const STORY_PROPS = [
   { id: 'opening-archaeologist-field-kit', sectionId: 'desert-entry', type: 'camp', x: X(92), y: JY(312), label: 'archaeologist arrival field kit' },
+  {
+    id: 'desert-entry-collapse-ravine-art',
+    sectionId: 'desert-entry',
+    type: 'image-prop',
+    imageAssetKey: 'desertEntryCollapseRavine',
+    assetPath: 'assets/expedition/environment/egypt-opening/lost-bridge/desert-entry-collapse-ravine-side-on-cutout-2026-07-11.png',
+    x: DESERT_ENTRY_COLLAPSE_RAVINE_CENTER_X,
+    y: GROUND_Y - 224,
+    width: DESERT_ENTRY_COLLAPSE_RAVINE_WIDTH,
+    height: 500,
+    assetContactYRatio: 0.405,
+    depth: 'background',
+    layer: 'background',
+    alpha: 1,
+    colorGradeFilter: 'sepia(3%) saturate(76%) brightness(84%) contrast(106%)',
+    shadowOpacity: 0,
+    zIndex: 0,
+    collidable: false,
+    inspectable: false,
+    label: 'painted Desert Entry collapse ravine',
+  },
 
   // --- Opening establishing tableau: the THRESHOLD OF THE LOST SITE (the Duat-touched
   // cracked mirror of Egypt). Asha is pulled through the scarab seal into here -- this is

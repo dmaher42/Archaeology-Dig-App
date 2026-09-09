@@ -4,6 +4,17 @@ Current source-of-truth note:
 - Future implementation should follow `docs/lost-site-expedition-production-bible.md`.
 - The production bible now defines implementation hierarchy, room pipelines, asset roles, and quality expectations.
 
+2026-07-12 Ravine prop editor visibility and selection fix:
+- Kept collapse ravine art behind bridge platforms and route-edge props so newly placed foreground props are not painted over.
+- Aligned foreground palette props and restored browser drafts to the route-edge depth when no explicit depth was saved.
+- Prevented invisible collapse collision platforms from stealing normal prop clicks; they remain available through explicit Floors mode.
+- Focused Journey/collapse tests and touched-file lint pass.
+
+2026-07-12 Journey editor prop visibility fix:
+- Reproduced palette placement showing only the editor selection box while the placed prop depended on the shared atmosphere atlas.
+- Preserved each registry prop's direct PNG path in editor-created prop data and allowed atmosphere props to use that path as the existing standalone-image fallback.
+- Added a focused palette contract assertion and verified a newly placed Broken Column renders visibly in the live Journey editor; the browser-only test prop was not written to source.
+
 2026-07-11 Deployment size reduction Phase 1:
 - Moved 334.9 MB of confirmed source-only artwork, rejected candidates, build inputs, and development previews from `public/` into `asset-sources/`, keeping the files tracked without shipping them to GitHub Pages.
 - Updated the existing Asha and Bes atlas-building scripts to read from the new source location while preserving all runtime outputs, atlas filenames, dimensions, and loader paths.
@@ -490,3 +501,38 @@ Original prompt: Implement "Lost Site Expedition" as a small MVP game mode in th
 - Replaced the active `groundTransition` with a crisper no-haze version of the approved B apron and removed the extra dust/shadow wash from that layer's default grade.
 - Replaced the attached opaque threshold-foundation rectangle with a solid cutout foundation layer: the rubble/masonry pixels are mostly opaque, but the empty space around them stays transparent so no full-width slab is glued to the scene.
 - Kept the change inside the existing layered Desert Entry parallax manifest; no collision, enemy placement, player movement, or route logic changed.
+
+2026-07-12 Desert Entry ravine bridge approach alignment:
+- Added a collapse-only visual ground lift around the ravine shoulders so Asha and other ground-contact visuals sit on the raised painted bridge approach instead of the lower Desert Entry floor.
+- Kept central slab collision and the rest of Desert Entry unchanged; the offset is localized to the collapsed/fracturing fissure shoulder zone.
+- Focused collapse, platform, and Journey source checks pass. Standalone headless Chromium could not start on this Windows session, and the in-app browser opened the app shell without exposing the Journey debug helpers, so exact fresh-frame visual capture remains the only verification gap.
+
+2026-07-12 Desert Entry collapse ravine editor placement:
+- Registered the active painted collapse ravine in the existing Ravine Bridge palette and placed it canonically in `STORY_PROPS` as `desert-entry-collapse-ravine-art`.
+- Updated the collapse renderer to use that prop's editor-controlled X, Y, width, height, alpha, and colour grade while keeping the gameplay fissure and collision fixed.
+- Verified in the live Journey editor that the placed ravine appears in the Scene outliner, selects with the editor overlay, exposes transform controls, moves from X 4344 to 4354, and restores cleanly with Undo.
+- Verification passed: 224 focused Journey/collapse tests, lint, production build, and live browser check with no console errors.
+
+2026-07-12 Asha gameplay clarity pass:
+- Kept the approved Asha Reference Warrior atlas and native-resolution lighting buffer; no character artwork, frame alignment, collision, movement, or gameplay size changed.
+- Added atlas-controlled clarity settings that reduce the soft amber rim glow, reduce the warm lighting wash, and apply a restrained final contrast/saturation pass.
+- Updated the active dodge-preview atlas, its fallback atlas, and the canonical builder so regenerated metadata preserves the clarity settings.
+- Verified 219 focused Journey tests, lint, production build, and the live Desert Entry scene with no console errors; face, braids, armour trim, cloth edges, and khopesh read more cleanly against the desert.
+
+2026-07-12 collapsed platform editor-control repair:
+- Fixed the Journey editor hit test so collapsed/invisible bridge slabs remain selectable through their visible green editor boxes while invisible floor collision still stays behind placed props in normal selection mode.
+- Made selected-platform controls resolve from the same live platform list used by the overlay, and tagged collapse-split floor pieces with their original editor source ID.
+- Follow-up for wide custom floors such as `desert-entry-platform-9`: selection, highlight, lock state and pointer dragging now consistently use that original source ID instead of the temporary `-collapse-left` / `-collapse-right` runtime IDs and drag offsets are calculated from the original full platform.
+- Live-verified `lost-bridge-slab-2` selection at the collapsed ravine: the Platform panel now retains X, Y, Width, Height, Layer and Collision controls; transform input and Undo work with no console errors.
+- Verification passed: 224 focused Journey/collapse tests, lint, and production build.
+
+2026-07-12 editor-authored ravine bridge support:
+- Editor-created platforms, including restored browser-draft platforms such as `desert-entry-platform-9`, are now explicitly marked as authored level geometry.
+- The Desert Entry collapse keeps authored platforms intact and collidable across the fissure instead of cutting their middle section away.
+- Authored platforms render in the post-ravine platform pass, so their gameplay surface is no longer layered behind the painted ravine insert.
+- Added an exact 1920px crossing-platform regression case; 225 focused Journey/collapse tests, lint, and production build pass.
+
+2026-07-12 smooth ravine bridge crossing:
+- Replaced the binary 112px ravine-shoulder render lift with a smooth eased ascent and descent across the 340px approach zones.
+- Asha now rises progressively onto the painted bridge plane, stays aligned over the crossing, and eases back down instead of visually jumping at the zone boundary.
+- Collision and editor-authored bridge geometry are unchanged. All 225 focused Journey/collapse tests pass and the transition rendered in the live Desert Entry scene with no console errors.

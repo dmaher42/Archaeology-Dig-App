@@ -36,6 +36,7 @@ import {
 import {
   BOSS_KEY_ITEMS,
   CHECKPOINTS,
+  DESERT_ENTRY_COLLAPSE_PLATFORMS,
   getJourneyMiniBosses,
   HAZARDS,
   HIDDEN_ROUTES,
@@ -596,6 +597,11 @@ import {
   resolvePropGroundingSettings,
   shouldGroundLockAtmosphereProp,
 } from './expedition-journey/journeyWorldProps.js';
+import {
+  applyDesertEntryCollapseCollision,
+  getDesertEntryCollapseVisualGroundOffset,
+  isDesertEntryCollapsePlatformActive,
+} from './expedition-journey/journeyDesertEntryCollapse.js';
 
 export default function ExpeditionJourney({
   onComplete,
@@ -881,7 +887,7 @@ export default function ExpeditionJourney({
     if (propForAsset.imageAssetKey === 'routeGateBack') return routeGateBackRef.current;
     if (propForAsset.imageAssetKey === 'routeGateSlab') return routeGateSlabRef.current;
     if (propForAsset.imageAssetKey === 'openingPyramidClimbPack') return openingPyramidClimbPackRef.current;
-    if (propForAsset.imageAssetKey && propForAsset.assetPath) {
+    if (propForAsset.assetPath && (propForAsset.imageAssetKey || propForAsset.atmosphereAssetKey)) {
       const cache = standaloneImagePropCacheRef.current;
       let entry = cache[propForAsset.assetPath];
       if (!entry) {
@@ -1038,10 +1044,17 @@ export default function ExpeditionJourney({
       .map(entry => entry.prop)
   ), [getRenderableStoryProps]);
 
-  const getAllPropEditorPlatforms = useCallback(() => ([
-    ...PLATFORMS,
-    ...propPlacementEditorRef.current.createdPlatforms,
-  ]), []);
+  const getAllPropEditorPlatforms = useCallback(() => {
+    const platformsById = new Map();
+    [
+      ...PLATFORMS,
+      ...DESERT_ENTRY_COLLAPSE_PLATFORMS,
+      ...propPlacementEditorRef.current.createdPlatforms,
+    ].forEach((platform, index) => {
+      platformsById.set(platform.id || platform.label || `platform-${index}`, platform);
+    });
+    return [...platformsById.values()];
+  }, []);
 
   const getPlatformEditorBasePlatformById = useCallback((platformId) => (
     propPlacementEditorRef.current.createdPlatforms.find(platform => (platform.id || platform.label) === platformId)
@@ -1058,11 +1071,12 @@ export default function ExpeditionJourney({
     return applyJourneyPlatformPlacementEdit(platform, editor.platformEdits[platformId] || {});
   }, []);
 
-  const getRenderablePlatforms = useCallback((current = stateRef.current) => (
-    getAllPropEditorPlatforms()
+  const getRenderablePlatforms = useCallback((current = stateRef.current) => {
+    const available = getAllPropEditorPlatforms()
       .map(platform => getEditedPlatform(platform))
-      .filter(platform => platform && isPlatformAvailable(platform, current))
-  ), [getAllPropEditorPlatforms, getEditedPlatform]);
+      .filter(platform => platform && isPlatformAvailable(platform, current) && isDesertEntryCollapsePlatformActive(platform, current.desertEntryCollapseState));
+    return applyDesertEntryCollapseCollision(available, current.desertEntryCollapseState);
+  }, [getAllPropEditorPlatforms, getEditedPlatform]);
 
   const getAllPropEditorHazards = useCallback(() => ([
     ...HAZARDS,
@@ -3836,7 +3850,8 @@ export default function ExpeditionJourney({
 
   const getDesertEntryVisualGroundOffsetY = useCallback((worldX, footY, current = stateRef.current) => {
     if (!getDesertEntryGroundContactActive(worldX, footY, current)) return 0;
-    return DESERT_ENTRY_VISUAL_GROUND_PLANE_OFFSET_Y;
+    return DESERT_ENTRY_VISUAL_GROUND_PLANE_OFFSET_Y
+      + getDesertEntryCollapseVisualGroundOffset(worldX, current.desertEntryCollapseState);
   }, [getDesertEntryGroundContactActive]);
 
   const getGroundPlaneEntityRenderY = useCallback((entity, current = stateRef.current) => {
@@ -4945,9 +4960,41 @@ export default function ExpeditionJourney({
         current.player.vx = 0;
         current.player.vy = 0;
         current.player.onGround = current.player.y >= groundPlayerY - 1;
+        current.failed = false;
+        current.failureReason = '';
+        current.failureDetail = '';
+        current.resources.stamina = Math.max(current.resources.stamina || 0, 35);
         current.cameraX = clampCameraX(current.player.x - CANVAS_WIDTH * 0.42);
         current.targetCameraX = current.cameraX;
         step(0);
+        syncHud();
+        return createJourneySnapshot(current);
+      };
+      window.__setExpeditionJourneyDebugCamera = (worldCenterX) => {
+        const current = stateRef.current;
+        const centerX = Number(worldCenterX);
+        if (!Number.isFinite(centerX)) return createJourneySnapshot(current);
+        current.cameraX = clampCameraX(centerX - CANVAS_WIDTH / 2);
+        current.targetCameraX = current.cameraX;
+        current.cameraMode = 'debug-fixed';
+        current.cameraFocusTarget = centerX;
+        syncHud();
+        return createJourneySnapshot(current);
+      };
+      window.__setExpeditionJourneyDebugCollapseState = (state = 'collapsed') => {
+        const current = stateRef.current;
+        const normalizedState = ['intact', 'fracturing', 'collapsed'].includes(state) ? state : 'collapsed';
+        current.desertEntryCollapseState = {
+          ...(current.desertEntryCollapseState || {}),
+          state: normalizedState,
+          timer: normalizedState === 'collapsed' ? 3.2 : normalizedState === 'fracturing' ? 1.6 : 0,
+          scarabWaveTriggered: normalizedState === 'collapsed',
+          scorpionTriggered: false,
+          encounterCleared: false,
+        };
+        current.failed = false;
+        current.failureReason = '';
+        current.failureDetail = '';
         syncHud();
         return createJourneySnapshot(current);
       };
@@ -5638,6 +5685,8 @@ export default function ExpeditionJourney({
       delete window.__advanceExpeditionJourney;
       delete window.__renderExpeditionJourneyState;
       delete window.__setExpeditionJourneyDebugPosition;
+      delete window.__setExpeditionJourneyDebugCamera;
+      delete window.__setExpeditionJourneyDebugCollapseState;
       delete window.__setExpeditionOpeningThresholdTimer;
       delete window.__triggerExpeditionTempleThresholdTransition;
       delete window.__triggerExpeditionRewardDebug;

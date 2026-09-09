@@ -14,6 +14,7 @@ import {
   scaleJourneyX,
   WORLD_WIDTH,
 } from './journeyConstants';
+import { isJourneyEditorAuthoredPlatform } from './journeyDesertEntryCollapse.js';
 import {
   DISCOVERY_ENTRANCE,
   ENVIRONMENT_EVENTS,
@@ -673,10 +674,20 @@ export function useJourneyDraw({
 
     // --- Entities ---
     if (!current.arrivalThresholdActive) {
-      const bridgePlatforms = renderablePlatforms.filter(platform => platform.variant === 'lost-bridge');
-      const nonBridgePlatforms = renderablePlatforms.filter(platform => platform.variant !== 'lost-bridge');
+      const bridgePlatforms = renderablePlatforms.filter(platform => (
+        platform.variant === 'lost-bridge' || isJourneyEditorAuthoredPlatform(platform)
+      ));
+      const nonBridgePlatforms = renderablePlatforms.filter(platform => (
+        platform.variant !== 'lost-bridge' && !isJourneyEditorAuthoredPlatform(platform)
+      ));
       nonBridgePlatforms.forEach((platform) => drawPlatform(ctx, platform, cameraX, current));
-      if (!chamberSceneActive && !DESERT_ENTRY_LAYERED_NECROPOLIS_OWNS_RAVINE_VISUALS) {
+      if (
+        !chamberSceneActive
+        && (
+          !DESERT_ENTRY_LAYERED_NECROPOLIS_OWNS_RAVINE_VISUALS
+          || current.desertEntryCollapseState?.state !== 'intact'
+        )
+      ) {
         drawLostBridgeRavineDepth(ctx, renderablePlatforms, cameraX, current);
       }
       bridgePlatforms.forEach((platform) => drawPlatform(ctx, platform, cameraX, current));
@@ -955,7 +966,10 @@ export function useJourneyDraw({
     if (
       !chamberSceneActive
       && !current.arrivalThresholdActive
-      && !DESERT_ENTRY_LAYERED_NECROPOLIS_OWNS_RAVINE_VISUALS
+      && (
+        !DESERT_ENTRY_LAYERED_NECROPOLIS_OWNS_RAVINE_VISUALS
+        || current.desertEntryCollapseState?.state === 'collapsed'
+      )
     ) {
       drawLostBridgeRavineForegroundVoid(ctx, renderablePlatforms, cameraX, current);
     }

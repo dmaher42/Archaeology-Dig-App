@@ -31,6 +31,7 @@ export const LOST_BRIDGE_ASSET_VERSION = 'lost-bridge-art-2026-06-10f';
 export const LOST_BRIDGE_ASSET_DIR = 'assets/expedition/environment/egypt-opening/lost-bridge/';
 export const LOST_BRIDGE_STRUCTURE_SRC = `${LOST_BRIDGE_ASSET_DIR}lost-bridge-structure-cutout-2026-06-08.png`;
 export const LOST_BRIDGE_RAVINE_FLOOR_VARIANT_SRCS = {
+  desertEntryCollapseRavine: `${LOST_BRIDGE_ASSET_DIR}desert-entry-collapse-ravine-side-on-cutout-2026-07-11.png`,
   lostBridgeRavineFloor: `${LOST_BRIDGE_ASSET_DIR}lost-bridge-ravine-drop-strip-clean-edge-2026-06-09.png`,
   lostBridgeRavineFloorWide: `${LOST_BRIDGE_ASSET_DIR}lost-bridge-ravine-test-wide-2026-06-09.png`,
   lostBridgeRavineFloorDeep: `${LOST_BRIDGE_ASSET_DIR}lost-bridge-ravine-test-deep-2026-06-09.png`,

@@ -17,6 +17,10 @@
     "suppressExternalWeapon": true,
     "suppressExternalWeaponDuringAttack": true,
     "suppressRuntimeAttackArc": true,
+    "rimLightColor": "rgba(253, 186, 116, 0.2)",
+    "rimLightBlur": 2,
+    "warmLightStrength": 0.65,
+    "clarityFilter": "contrast(1.08) saturate(1.03)",
     "imageSmoothingQuality": "high",
     "frameDistance": {
       "run": 26,
