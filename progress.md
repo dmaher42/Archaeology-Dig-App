@@ -4,6 +4,10 @@ Current source-of-truth note:
 - Future implementation should follow `docs/lost-site-expedition-production-bible.md`.
 - The production bible now defines implementation hierarchy, room pipelines, asset roles, and quality expectations.
 
+2026-09-09 main release preparation:
+- Combined the verified frame-pacing and enemy-alignment changes with the existing local ravine/editor and Asha-clarity fixes, preserving the editor fix already on GitHub main.
+- Kept private local credential material outside the published history; retained the original unpublished history in a local-only backup.
+
 2026-09-09 Asha/enemy ground alignment:
 - Reproduced the supplied Desert Entry screenshot. Asha follows the edited opening track at y=608; the scorpion's source feet remain at y=593 and an old extra enemy lift raised it another 7px.
 - Grounded Desert Entry enemies now use the active edited floor surface for their rendered position, shadow and tell. Removed the separate family lift. Existing sprite artwork, padding compensation, combat bodies, attack ranges and movement remain unchanged.
