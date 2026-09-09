@@ -28,6 +28,7 @@ import {
 } from './journeyCombat.js';
 import {
   getEnemyAttackHurtbox,
+  getGroundedEnemyFloorOffset,
   rectsOverlap,
 } from './journeyUtils.js';
 import { journeyComponentSource, journeyRendererSource } from './journeySourceText.test-utils.mjs';
@@ -48,6 +49,29 @@ const journeyGameplayContractSource = [
   journeyComponentSource,
   journeyCombatContractSource,
 ].join('\n');
+
+test('ground enemies follow the edited opening floor without moving their combat bodies', () => {
+  const floor = { x: 17, y: 608, width: 3582, height: 58 };
+  for (const [type, height] of [['scorpion', 30], ['scarab', 24], ['snake', 28]]) {
+    const enemy = { type, x: 2500, y: 593 - height, width: 44, height };
+    const before = { ...enemy };
+    const offset = getGroundedEnemyFloorOffset(enemy, [floor]);
+    assert.equal(enemy.y + enemy.height + offset, 608);
+    assert.deepEqual(enemy, before);
+    assert.equal(getGroundedEnemyFloorOffset(enemy, [{ ...floor, y: 595 }]), 2);
+  }
+});
+
+test('floor alignment respects gaps, raised surfaces, flyers and the nest', () => {
+  const enemy = { type: 'scorpion', x: 2500, y: 563, width: 44, height: 30 };
+  const floor = { x: 0, y: 608, width: 3582, height: 58 };
+  for (const platforms of [[], [{ ...floor, x: 2700 }], [{ ...floor, y: 400 }], [{ ...floor, collision: 'blocker' }]]) {
+    assert.equal(getGroundedEnemyFloorOffset(enemy, platforms), 0);
+  }
+  assert.equal(getGroundedEnemyFloorOffset({ ...enemy, flying: true }, [floor]), 0);
+  assert.equal(getGroundedEnemyFloorOffset({ ...enemy, type: 'scorpion-nest' }, [floor]), 0);
+  assert.equal(getGroundedEnemyFloorOffset({ ...enemy, y: 370 }, [floor]), 0);
+});
 
 test('regular enemy sprite draw boxes stay close to gameplay hitbox scale', () => {
   const scarab = {

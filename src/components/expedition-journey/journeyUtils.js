@@ -1392,6 +1392,23 @@ export const getPlatformSurfaceYAtX = (platform, worldX) => {
   return startY + (endY - startY) * ratio;
 };
 
+// Visual grounding for floor enemies authored against an older floor height.
+// Callers supply the active floor platforms; never move the combat body.
+export const getGroundedEnemyFloorOffset = (enemy, platforms, tolerance = 26) => {
+  if (!enemy || enemy.flying || enemy.type === 'scorpion-nest') return 0;
+  const footX = enemy.x + enemy.width / 2;
+  const footY = enemy.y + enemy.height;
+  if (!Number.isFinite(footX) || !Number.isFinite(footY)) return 0;
+  let floorY = Infinity;
+  for (const platform of platforms) {
+    if (!platform || platform.collision === 'blocker' || platform.collidable === false) continue;
+    if (footX < platform.x || footX > platform.x + platform.width) continue;
+    const surfaceY = getPlatformSurfaceYAtX(platform, footX);
+    if (Math.abs(surfaceY - footY) <= tolerance) floorY = Math.min(floorY, surfaceY);
+  }
+  return Number.isFinite(floorY) ? floorY - footY : 0;
+};
+
 export const getPlatformMinSurfaceY = (platform) => Math.min(
   getPlatformSurfaceYAtX(platform, platform?.x ?? 0),
   getPlatformSurfaceYAtX(platform, (platform?.x ?? 0) + (platform?.width ?? 0)),

@@ -1221,7 +1221,9 @@ export function ExpeditionMode({ onBackToMenu, audioControls = {}, onSendToLab }
       window.__advanceExpeditionJourney?.(ms);
     };
     window.render_game_to_text = () => {
-      const journeySnapshot = journeySnapshotRef.current || {};
+      // On-demand inspection must remain frame-accurate even when background
+      // snapshots are published less frequently during play.
+      const journeySnapshot = window.__renderExpeditionJourneyState?.() || journeySnapshotRef.current || {};
       return JSON.stringify({
         mode: 'Lost Site Expedition',
         expeditionStageId: selectedExpedition.id,

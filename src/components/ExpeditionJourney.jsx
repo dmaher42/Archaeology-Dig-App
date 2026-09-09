@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createJourneyFramePublication } from './expedition-journey/journeyFramePublication.js';
+import { createJourneyPlacementCache } from './expedition-journey/journeyPlacementCache.js';
+import { getGroundedEnemyFloorOffset } from './expedition-journey/journeyUtils.js';
 
 import {
   CANVAS_HEIGHT,
@@ -531,7 +534,6 @@ import {
 import {
   COLLECTIBLE_VISUAL_BASE,
   DECORATIVE_PROP_LAYER_MODE,
-  DESERT_ENTRY_ENEMY_FOOT_LIFT,
   DESERT_ENTRY_VISUAL_GROUND_FOOT_TOLERANCE,
   DESERT_ENTRY_VISUAL_GROUND_PLANE_OFFSET_Y,
   DISCOVERY_ENTRANCE_REVEAL_SECONDS,
@@ -800,6 +802,14 @@ export default function ExpeditionJourney({
   };
   const canvasRef = useRef(null);
   const stateRef = useRef(gameState);
+  const framePublicationRef = useRef(null);
+  if (framePublicationRef.current === null) {
+    framePublicationRef.current = createJourneyFramePublication();
+  }
+  const placementCacheRef = useRef(null);
+  if (placementCacheRef.current === null) {
+    placementCacheRef.current = createJourneyPlacementCache();
+  }
   const keysRef = useRef({});
   const openingStartModeConsumedRef = useRef(false);
   const spokenOpeningLineRef = useRef(null);
@@ -996,7 +1006,7 @@ export default function ExpeditionJourney({
     const editor = propPlacementEditorRef.current;
     if (editor.deletedIds.has(prop.id)) return null;
     if (isRetiredDesertEntryBackgroundProp(prop)) return null;
-    const editedProp = applyJourneyPropPlacementEdit(prop, editor.edits[prop.id] || {});
+    const editedProp = placementCacheRef.current.apply(applyJourneyPropPlacementEdit, prop, editor.edits[prop.id]);
     return editedProp;
   }, []);
 
@@ -1068,7 +1078,7 @@ export default function ExpeditionJourney({
     if (!platformId) return platform;
     const editor = propPlacementEditorRef.current;
     if (editor.deletedPlatformIds.has(platformId)) return null;
-    return applyJourneyPlatformPlacementEdit(platform, editor.platformEdits[platformId] || {});
+    return placementCacheRef.current.apply(applyJourneyPlatformPlacementEdit, platform, editor.platformEdits[platformId]);
   }, []);
 
   const getRenderablePlatforms = useCallback((current = stateRef.current) => {
@@ -1091,7 +1101,7 @@ export default function ExpeditionJourney({
     if (!hazard?.id) return hazard;
     const editor = propPlacementEditorRef.current;
     if (editor.deletedHazardIds.has(hazard.id)) return null;
-    return applyJourneyHazardPlacementEdit(hazard, editor.hazardEdits[hazard.id] || {});
+    return placementCacheRef.current.apply(applyJourneyHazardPlacementEdit, hazard, editor.hazardEdits[hazard.id]);
   }, []);
 
   const getRenderableHazards = useCallback((current = stateRef.current) => (
@@ -3861,16 +3871,15 @@ export default function ExpeditionJourney({
     return entity.y + getDesertEntryVisualGroundOffsetY(entity.x + width / 2, entity.y + height, current);
   }, [getDesertEntryVisualGroundOffsetY]);
 
-  // Enemy-only, desert-entry-only foot correction (see DESERT_ENTRY_ENEMY_FOOT_LIFT). Returns the
-  // pixels to lift a grounded desert-entry enemy sprite so its feet meet the painted route. Excludes
-  // the nest (custom render) and flyers; bridge-deck enemies fall outside the floor-contact tolerance.
-  const getDesertEntryEnemyFootLift = useCallback((entity, current = stateRef.current) => {
+  // Use the same edited floor Asha stands on, including the opening track at
+  // y=608. Enemy source positions still use the older floor around y=595.
+  const getDesertEntryEnemyFloorOffset = useCallback((entity, current = stateRef.current) => {
     if (!entity || entity.type === 'scorpion-nest' || entity.flying) return 0;
     const width = Number.isFinite(entity.width) ? entity.width : 0;
     const height = Number.isFinite(entity.height) ? entity.height : 0;
     if (!getDesertEntryGroundContactActive(entity.x + width / 2, entity.y + height, current)) return 0;
-    return DESERT_ENTRY_ENEMY_FOOT_LIFT[entity.type] ?? DESERT_ENTRY_ENEMY_FOOT_LIFT.default;
-  }, [getDesertEntryGroundContactActive]);
+    return getGroundedEnemyFloorOffset(entity, getRenderablePlatforms(current).filter(isJourneyFloorPlatform), DESERT_ENTRY_VISUAL_GROUND_FOOT_TOLERANCE);
+  }, [getDesertEntryGroundContactActive, getRenderablePlatforms]);
 
   const {
     drawAncientRouteGround,
@@ -4305,7 +4314,7 @@ export default function ExpeditionJourney({
     getActiveHiddenRoutes,
     getActiveSecretCollectibles,
     getCombatMode,
-    getDesertEntryEnemyFootLift,
+    getDesertEntryEnemyFloorOffset,
     getDesertEntryVisualGroundOffsetY,
     getDoorwayGateStatus,
     getEditedMiniBoss,
@@ -4797,6 +4806,13 @@ export default function ExpeditionJourney({
     return true;
   }, [audioControls]);
 
+  const completeJourney = useCallback((fieldKit) => {
+    // Base Camp reads the last published shard/upgrade totals in its completion
+    // handler. Flush before handing over, even between routine publications.
+    onSnapshotChange?.(createJourneySnapshot());
+    onComplete?.(fieldKit);
+  }, [createJourneySnapshot, onComplete, onSnapshotChange]);
+
   const { update } = useJourneySimulation({
     CHAMBER_DOOR_VISUALS_BY_ID,
     CHINA_OPENING_CINEMATIC_ID,
@@ -4907,7 +4923,7 @@ export default function ExpeditionJourney({
     isStageEntranceAvailableForState,
     isTempleThresholdHallScene,
     keysRef,
-    onComplete,
+    onComplete: completeJourney,
     openingAtmosphereSfxKey,
     playerSpriteRef,
     recordEnvironmentInteraction,
@@ -4929,16 +4945,18 @@ export default function ExpeditionJourney({
     wasGroundedRef,
   });
 
-  const step = useCallback((ms) => {
+  const step = useCallback((ms, { publishImmediately = true } = {}) => placementCacheRef.current.run(() => {
     const dt = Math.min(ms / 1000, 0.05);
     const hadGuardianChallenge = Boolean(stateRef.current.activeGuardianChallenge);
     update(dt);
     draw();
-    onSnapshotChange?.(createJourneySnapshot());
-    if (!stateRef.current.activeGuardianChallenge || !hadGuardianChallenge) {
-      syncHud();
+    if (framePublicationRef.current.shouldPublish(stateRef.current, ms, publishImmediately)) {
+      onSnapshotChange?.(createJourneySnapshot());
+      if (!stateRef.current.activeGuardianChallenge || !hadGuardianChallenge) {
+        syncHud();
+      }
     }
-  }, [createJourneySnapshot, draw, onSnapshotChange, syncHud, update]);
+  }), [createJourneySnapshot, draw, onSnapshotChange, syncHud, update]);
 
   useEffect(() => {
     window.__advanceExpeditionJourney = step;
@@ -5788,7 +5806,7 @@ export default function ExpeditionJourney({
     const frame = (t) => {
       if (!lastFrameRef.current) lastFrameRef.current = t;
       if (!document.hidden && !paused) {
-        step(t - lastFrameRef.current);
+        step(t - lastFrameRef.current, { publishImmediately: false });
       }
       lastFrameRef.current = t;
       animationRef.current = requestAnimationFrame(frame);
@@ -5805,8 +5823,12 @@ export default function ExpeditionJourney({
   useEffect(() => {
     if (paused) {
       keysRef.current = {};
+      // Preserve the exact state at pause, including an attack/dodge entered
+      // just after the last routine HUD refresh.
+      syncHud();
+      onSnapshotChange?.(createJourneySnapshot());
     }
-  }, [paused]);
+  }, [createJourneySnapshot, onSnapshotChange, paused, syncHud]);
 
   useEffect(() => {
     if (gameState.forgottenMuralRelicSlidePuzzleOpen) {

@@ -4,6 +4,26 @@ Current source-of-truth note:
 - Future implementation should follow `docs/lost-site-expedition-production-bible.md`.
 - The production bible now defines implementation hierarchy, room pipelines, asset roles, and quality expectations.
 
+2026-09-09 Asha/enemy ground alignment:
+- Reproduced the supplied Desert Entry screenshot. Asha follows the edited opening track at y=608; the scorpion's source feet remain at y=593 and an old extra enemy lift raised it another 7px.
+- Grounded Desert Entry enemies now use the active edited floor surface for their rendered position, shadow and tell. Removed the separate family lift. Existing sprite artwork, padding compensation, combat bodies, attack ranges and movement remain unchanged.
+- The existing ground-contact band and active-floor filters keep the fix out of interiors, other expeditions, airborne enemies, raised platforms and the custom nest. Gaps and collapsed/inactive floor pieces remain excluded; shared ravine visual offsets are retained.
+- Added two floor-alignment regressions covering the edited opening floor, exclusions and unchanged combat coordinates. All 258 enemy-sprite, collapse and Journey-secret tests passed; browser screenshots verified the opening scorpion aligned beside Asha with no console errors (existing audio/mask warnings remain).
+- Full lint and production build passed. The supplemental bundled game client stalled again on this host and was stopped; the completed Playwright CLI before/after screenshots provide the visual verification. Closed the verification browser; keep the user's port-5173 game server open.
+- Preserve the earlier local frame-pacing upgrade. No commit, push, or publication requested. Next playtest: the opening scorpion and scarab encounters on the path in front of the large temple.
+
+2026-09-09 Egypt combat frame-pacing upgrade:
+- Request: start the first recommended combat smoothness upgrade, reducing repeated frame work before changing attack timing or artwork.
+- Kept the existing Journey simulation and canvas draw running every frame. Routine HUD and background snapshots now publish about ten times a second; important feedback, scene changes, cinematics, manual debug advances and explicit interactions retain immediate updates.
+- Flush the current snapshot when pausing and before the existing completion handoff; on-demand game-state inspection reads the live Journey state.
+- Reuse normalized prop, platform and hazard placements only within one synchronous simulation/draw pass. Scene/route/collision filters still run normally, and every new frame or outside-frame editor read sees fresh edits.
+- Added eleven focused publication/cache regressions. All 274 selected combat, room, secret, collapse, route-gate and new regression tests pass; full lint passes. Production build passes with the existing large-bundle warning.
+- Browser checks verified movement/manual state inspection, light/heavy attacks, dodge, pause/resume and immediate mural slide-puzzle feedback; gameplay and puzzle screenshots were inspected.
+- The supplemental bundled game client could not find its expected Chromium version; retrying with installed Chrome stalled and was stopped. The completed Playwright CLI gameplay checks above provide the browser verification. Existing optional mask/audio warnings remain.
+- Development-browser timing samples improved after the change, but machine load and long stalls make the before/after numbers unsuitable for a reliable percentage claim. Stable 60fps is not yet established. A full expedition completion was not replayed in this scoped pass.
+- Local changes only. No art, combat balance, route geometry, placement overrides, or unrelated work changed. Keep the user's requested local server on port 5173 running.
+- Next playtest: opening Desert Entry scorpion encounter, moving and dodging while attacking. Judge remaining stutter before proceeding to the separate knockback/attack-animation polish upgrade.
+
 2026-07-12 Ravine prop editor visibility and selection fix:
 - Kept collapse ravine art behind bridge platforms and route-edge props so newly placed foreground props are not painted over.
 - Aligned foreground palette props and restored browser drafts to the route-edge depth when no explicit depth was saved.

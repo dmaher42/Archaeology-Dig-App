@@ -888,18 +888,6 @@ export const ROUTE_GROUND_VISUAL_MODE = 'desert-entry-painted-background-route-v
 export const ROUTE_GROUND_HAZE_FIX_VERSION = 'necropolis-route-ground-world-locked-2026-06-25';
 export const DESERT_ENTRY_VISUAL_GROUND_PLANE_OFFSET_Y = 0;
 export const DESERT_ENTRY_VISUAL_GROUND_FOOT_TOLERANCE = 26;
-// Grounded desert-entry enemies render with a per-family `groundOffset` (journeyEnemySprites.js)
-// that sinks their sprite below the painted route after the background rebuild, while the player
-// anchors flush at the floor. This lifts ONLY grounded desert-entry enemy sprites back onto the
-// route. Scoped to enemies + desert-entry; the player, other acts, bridge-deck enemies, flyers, and
-// the nest are excluded. Per-TYPE because each sprite's art has different empty padding under the
-// feet: bump a type up if it still sits sunk, down if it floats. `default` covers any other type.
-export const DESERT_ENTRY_ENEMY_FOOT_LIFT = {
-  scorpion: 7,
-  scarab: 7,
-  snake: 14,
-  default: 8,
-};
 export const FOREGROUND_DEPTH_LAYER_MODE = 'edge-framed-visual-only-no-collision';
 export const ENABLE_FOREGROUND_DEPTH_LAYER = false;
 export const DRAW_JOURNEY_FLAG_MARKERS = false;
