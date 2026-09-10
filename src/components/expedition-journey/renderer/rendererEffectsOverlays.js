@@ -931,6 +931,40 @@ export function drawCinematicCardsFrame(ctx, current, deps) {
   } = deps;
   const featureCard = current.bossIntro || current.environmentEvent || current.cinematicEvent;
   if (!featureCard) return;
+  if (current.muralEncounterEnabled && current.currentSceneId === 'forgotten-mural-chamber'
+    && featureCard === current.cinematicEvent && featureCard.duration > 0) {
+    const remaining = Math.max(0, current.cinematicTimer || 0);
+    const fade = Math.min(1, remaining / 0.35, Math.max(0, (featureCard.duration - remaining) / 0.2));
+    const width = Math.min(600, CANVAS_WIDTH - 80);
+    const centerX = CANVAS_WIDTH / 2;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.font = '500 15px Outfit, sans-serif';
+    const lines = [''];
+    for (const word of (featureCard.message || '').split(/\s+/)) {
+      const last = lines.length - 1;
+      const candidate = lines[last] ? `${lines[last]} ${word}` : word;
+      if (lines[last] && ctx.measureText(candidate).width > width - 64) lines.push(word);
+      else lines[last] = candidate;
+    }
+    const height = 42 + lines.length * 20;
+    const shade = ctx.createLinearGradient(centerX - width / 2, 0, centerX + width / 2, 0);
+    shade.addColorStop(0, 'rgba(10, 12, 14, 0)');
+    shade.addColorStop(0.15, 'rgba(10, 12, 14, 0.85)');
+    shade.addColorStop(0.85, 'rgba(10, 12, 14, 0.85)');
+    shade.addColorStop(1, 'rgba(10, 12, 14, 0)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(centerX - width / 2, 74, width, height);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#d6bf89';
+    ctx.font = '600 11px Outfit, sans-serif';
+    ctx.fillText((featureCard.name || '').toUpperCase(), centerX, 94);
+    ctx.font = '500 15px Outfit, sans-serif';
+    ctx.fillStyle = '#fff6df';
+    lines.forEach((line, index) => ctx.fillText(line, centerX, 118 + index * 20));
+    ctx.restore();
+    return;
+  }
   const isGuardianCard = Boolean(current.bossIntro);
   const isSectionCard = Boolean(current.sectionTransition);
   const cardWidth = isGuardianCard ? 520 : isSectionCard ? 430 : 500;

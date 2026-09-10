@@ -459,7 +459,7 @@ export const FORGOTTEN_MURAL_CHAMBER_ENTRY_TRIGGER = {
 export const FORGOTTEN_MURAL_CHAMBER_CAMERA_X = scaleJourneyX(880);
 export const FORGOTTEN_MURAL_CHAMBER_BOUNDS = {
   minX: scaleJourneyX(880),
-  maxX: scaleJourneyX(1074),
+  maxX: FORGOTTEN_MURAL_CHAMBER_CAMERA_X + CANVAS_WIDTH - 24,
 };
 export const FORGOTTEN_MURAL_CHAMBER_EXIT_TRIGGER = {
   minX: scaleJourneyX(880),

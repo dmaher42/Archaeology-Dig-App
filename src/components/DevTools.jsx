@@ -151,6 +151,12 @@ export function DevTools({
       </button>
       <button
         className="dev-tools-subbutton"
+        onClick={() => jumpToExpeditionStage('journey-mural-guardian')}
+      >
+        Mural Guardian
+      </button>
+      <button
+        className="dev-tools-subbutton"
         onClick={() => jumpToExpeditionStage('journey-forgotten-mural-puzzle')}
       >
         Mural Slide Puzzle

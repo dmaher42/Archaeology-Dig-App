@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { MURAL_GUARDIAN_ID, MURAL_ENCOUNTER, MURAL_CLUES } from './journeyMuralEncounter.js';
 
 import {
   CANVAS_WIDTH,
@@ -882,6 +883,31 @@ export function useJourneySnapshot({
         duration: current.forgottenMuralChamberTransition.duration,
       } : null,
       forgottenMuralChamberRestored: Boolean(current.forgottenMuralChamberRestored),
+      muralEncounter: current.muralEncounterEnabled ? {
+        active: current.currentSceneId === MURAL_ENCOUNTER.sceneId,
+        cameraOriginX: MURAL_ENCOUNTER.cameraX,
+        floorY: MURAL_ENCOUNTER.floorY,
+        shelterLocalX: MURAL_ENCOUNTER.shelterX,
+        barrierLocalX: MURAL_ENCOUNTER.barrierX,
+        restored: Boolean(current.forgottenMuralChamberRestored),
+        completed: Boolean(current.muralGuardianDefeated),
+        clues: MURAL_CLUES.map(clue => ({
+          id: clue.id, localX: clue.localX, label: clue.label,
+          inspected: current.muralInteraction?.objectStates?.[clue.id] === 'inspected',
+        })),
+        carriedItemId: current.muralInteraction?.carriedItemId || null,
+        prompt: current.muralInteraction?.activePrompt || '',
+        blast: current.muralBlast ? { ...current.muralBlast } : null,
+        barrierFlash: current.muralBarrierFlash || 0,
+        guardian: (() => {
+          const enemy = current.enemies.find(item => item.id === MURAL_GUARDIAN_ID);
+          return enemy ? {
+            x: enemy.x, y: enemy.y, health: enemy.health, maxHealth: enemy.maxHealth,
+            defeated: enemy.defeated, windup: enemy.attackWindup,
+            counterSeconds: enemy.muralCounterTimer || 0,
+          } : null;
+        })(),
+      } : null,
       forgottenMuralFragmentsRecovered: FORGOTTEN_MURAL_CHAMBER_RESTORATION_IDS.filter(id => current.collectedSecretIds?.has(id)).length,
       forgottenMuralRestored: Boolean(current.forgottenMuralChamberRestored),
       forgottenMuralRelicSlidePuzzleVersion: FORGOTTEN_MURAL_RELIC_SLIDE_PUZZLE_VERSION,

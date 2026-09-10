@@ -1,4 +1,9 @@
 import { useCallback } from 'react';
+import {
+  MURAL_GUARDIAN_ID, MURAL_ENCOUNTER, ensureMuralEncounter,
+  interactMuralEncounter, stepMuralGuardian, resetMuralEncounter, finishMuralGuardian,
+} from './journeyMuralEncounter.js';
+import { FORGOTTEN_MURAL_CHAMBER_RESTORATION_IDS } from './journeySacredRooms.js';
 
 import {
   SCARAB_QUEEN_DRAW_OFFSET_X,
@@ -634,14 +639,16 @@ export function useJourneySimulation({
           player.direction = FORGOTTEN_MURAL_CHAMBER_ENTRY_SPAWN.direction;
           current.cameraX = FORGOTTEN_MURAL_CHAMBER_CAMERA_X;
           current.targetCameraX = current.cameraX;
-          current.notice = 'Forgotten Mural Chamber discovered. The warning mural has been damaged.';
-          current.cinematicEvent = {
+          ensureMuralEncounter(current);
+          resetMuralEncounter(current);
+          current.notice = 'The guardian watches the broken image. Read the three details in the sheltered alcove.';
+          current.cinematicEvent = current.forgottenMuralChamberRestored ? null : {
             id: 'forgotten-mural-chamber-entered',
             name: 'Forgotten Mural Chamber discovered',
-            message: 'Broken pieces of a scarab seal lie across the floor. Someone tried to erase this warning.',
+            message: 'Stay among the left-hand stones. The guardian cannot reach you there. What was changed in this image?',
             temporary: true,
           };
-          current.cinematicTimer = 2.8;
+          current.cinematicTimer = current.cinematicEvent ? 2.8 : 0;
         } else if (enteringScribeChamber) {
           current.scribeChamberEntered = true;
           current.scribeChamberDoorSealed = true;
@@ -703,7 +710,11 @@ export function useJourneySimulation({
           : endedInMummificationChamber
           ? 'The entrance sealed behind me.'
           : endedInForgottenMuralChamber
-            ? 'The hidden chamber is quiet. Recover the broken scarab fragments.'
+            ? current.muralGuardianDefeated
+              ? 'The rescued memories are safe. The left doorway leads back to the path.'
+              : current.forgottenMuralChamberRestored
+                ? 'Stand left of the blue barrier. When it catches a blast, rush in and strike.'
+                : 'Read the three details in the sheltered left alcove. E to inspect.'
             : endedInScribeChamber
             ? 'I\'m trapped. Whoever built this room wanted this message protected.'
             : current.notice;
@@ -1605,6 +1616,44 @@ export function useJourneySimulation({
     const forgottenMuralPlayerCenterX = player.x + player.width / 2;
     const forgottenMuralPlayerFootY = player.y + player.height;
     const currentSceneId = getJourneySceneId(current);
+    if (currentSceneId === JOURNEY_SCENE_IDS.FORGOTTEN_MURAL_CHAMBER && !current.forgottenMuralRelicSlidePuzzleOpen) {
+      ensureMuralEncounter(current);
+      const interaction = current.muralInteraction;
+      const pressed = Boolean(keys.KeyE) && !interaction.interactHeldPrev;
+      interaction.interactHeldPrev = Boolean(keys.KeyE);
+      if (!current.sceneTransition && !current.forgottenMuralChamberTransition) {
+        const result = interactMuralEncounter(current, forgottenMuralPlayerCenterX - MURAL_ENCOUNTER.cameraX, pressed);
+        if (result) {
+          current.notice = result.message;
+          current.itemPurposeNoticeTimer = 3.2;
+          if (result.kind === 'wrong-place') audioControls?.playError?.();
+          else audioControls?.playSuccess?.();
+          if (!result.restored) {
+            const duration = result.kind === 'inspect' ? 4 : 3.2;
+            current.cinematicEvent = {
+              id: result.kind === 'inspect' ? 'mural-clue-inspected' : 'mural-interaction-feedback',
+              name: 'Asha', message: result.message, temporary: true, duration,
+            };
+            current.cinematicTimer = duration;
+          }
+          if (result.restored) {
+            const restorationCinematic = current.cinematicEvent;
+            const restorationCinematicTimer = current.cinematicTimer;
+            FORGOTTEN_MURAL_CHAMBER_RESTORATION_IDS.forEach(id => {
+              const secret = getActiveSecretCollectibles().find(item => item.id === id);
+              if (secret) markSecretSetProgress(secret);
+            });
+            current.cinematicEvent = restorationCinematic;
+            current.cinematicTimer = restorationCinematicTimer;
+            current.notice = result.message;
+            audioControls?.playLevelUp?.();
+          }
+        }
+      }
+    } else {
+      current.muralBlast = null;
+      if (current.muralInteraction) current.muralInteraction.interactHeldPrev = false;
+    }
     const mummificationInteractionResult = (() => {
       if (
         currentSceneId !== JOURNEY_SCENE_IDS.MUMMIFICATION_CHAMBER
@@ -2476,6 +2525,7 @@ export function useJourneySimulation({
 
     getActiveSecretCollectibles().forEach(secret => {
       if (!isEntityActiveInScene(secret, current)) return;
+      if (current.muralEncounterEnabled && secret.sceneId === JOURNEY_SCENE_IDS.FORGOTTEN_MURAL_CHAMBER) return;
       if (current.collectedSecretIds?.has(secret.id)) return;
       if (secret.routeId && !isRouteRewardAccessible(secret.routeId, current)) return;
       if (rectsOverlap(getPlayerBodyHitbox(player), getCollectibleHitbox(secret, { width: 32, height: 32 }))) {
@@ -3103,6 +3153,23 @@ export function useJourneySimulation({
         return;
       }
       if (!isEntityActiveInScene(e, current)) return;
+      const isMuralGuardian = e.id === MURAL_GUARDIAN_ID && current.muralEncounterEnabled;
+      if (isMuralGuardian) {
+        stepMuralGuardian(current, e, dt, {
+          onDamage: applyPlayerDamage,
+          onBlocked: ({ kind, x, y, message }) => {
+            addCombatEffect(current, {
+              type: 'parry-burst', x, y, color: kind === 'barrier' ? '#7fe9ff' : '#d6b95c',
+              timer: 0.42, maxTimer: 0.42,
+            });
+            if (kind === 'barrier') {
+              current.notice = message;
+              current.itemPurposeNoticeTimer = 1.8;
+              audioControls?.playExpeditionSfx?.('parryClash', { volume: 0.65 });
+            }
+          },
+        });
+      } else {
       if (e.emergenceTimer > 0) {
         e.emergenceTimer = Math.max(0, e.emergenceTimer - dt);
         e.attackWindup = 0;
@@ -3639,7 +3706,8 @@ export function useJourneySimulation({
           }
         }
       }
-      const contact = resolveEnemyContact(player, previousPlayer, e);
+      }
+      const contact = isMuralGuardian ? { type: 'none' } : resolveEnemyContact(player, previousPlayer, e);
       if (contact.type === 'stomp') {
         applyEnemyStomp(e);
         return;
@@ -3647,7 +3715,7 @@ export function useJourneySimulation({
       if (attackRect && !current.attackHitIds.has(e.id) && rectsOverlap(attackRect, getAttackHurtbox(e))) {
         current.attackHitIds.add(e.id);
         const pattern = getEnemyPatternConfig(e);
-        const protectedEnemy = (e.shieldTimer > 0)
+        const protectedEnemy = (isMuralGuardian && !(e.muralCounterTimer > 0)) || (e.shieldTimer > 0)
           || (e.attackWindup > 0 && pattern.protectedDuringWindup)
           || (e.attackTimer > 0 && pattern.protectedDuringAttack && e.vulnerabilityTimer <= 0);
         if (protectedEnemy) {
@@ -3667,7 +3735,9 @@ export function useJourneySimulation({
             guardColor: 'rgba(214, 185, 92, 0.78)',
             sfxOptions: { volume: e.type === 'scarab' ? 0.92 : 0.78 },
           });
-          current.notice = `${e.name} blocked the rushed hit. Wait for an opening.`;
+          current.notice = isMuralGuardian
+            ? 'Its stone guard holds. Let the restored protection catch its blast, then strike.'
+            : `${e.name} blocked the rushed hit. Wait for an opening.`;
           return;
         }
         const isScarabFrontalHit = shouldScarabFrontalArmorDeflect({
@@ -3799,6 +3869,7 @@ export function useJourneySimulation({
           const defeatEnduranceGained = Math.round(current.resources.stamina - enduranceBeforeDefeat);
           if (defeatEnduranceGained > 0) current.notice = `${current.notice} +${defeatEnduranceGained} Endurance.`;
           current.itemPurposeNoticeTimer = Math.max(current.itemPurposeNoticeTimer || 0, 1.8);
+          if (isMuralGuardian) finishMuralGuardian(current);
         } else {
           current.notice = isFinisher ? `${e.name} thrown back by Asha's finisher.` : (isParry ? 'Parried! Asha deflected the blow.' : (isAirAttack ? `Asha clipped ${e.name} from above.` : (isHeavyAttack ? `${e.name} shoved back. Land J first for a heavy.` : `${e.name} stunned.`)));
         }

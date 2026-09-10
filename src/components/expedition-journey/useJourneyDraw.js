@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { drawMuralEncounter } from './renderer/rendererMuralEncounter.js';
 
 import {
   isEnemyDefeatedVisible,
@@ -1034,6 +1035,7 @@ export function useJourneyDraw({
 
     getActiveSecretCollectibles().forEach(secret => {
       if (!isEntityActiveInScene(secret, current)) return;
+      if (current.muralEncounterEnabled && secret.sceneId === 'forgotten-mural-chamber') return;
       if (current.collectedSecretIds?.has(secret.id)) return;
       const discoveredRoute = current.discoveredHiddenRouteIds?.has(secret.routeId);
       const routeRewardAccessible = isRouteRewardAccessible(secret.routeId, current);
@@ -1192,6 +1194,7 @@ export function useJourneyDraw({
       });
     }
     drawPlayerSprite(ctx, player.x - cameraX, playerRenderY, player.width, player.height, player.direction, player.invulnerable, now);
+    drawMuralEncounter(ctx, current, now, { drawCollectible, worldToScreenX, collectiblesLoaded: collectibleSpriteAssetsRef.current.loaded });
     if (!chamberSceneActive && !current.arrivalThresholdActive && section.id === 'desert-entry' && current.renderStats) {
       current.renderStats.desertEntryForegroundDepthLoaded = false;
       current.renderStats.desertEntryForegroundDepthMode = 'retired-integrated-background-carries-front-edge';

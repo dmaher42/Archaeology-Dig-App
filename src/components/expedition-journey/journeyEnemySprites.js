@@ -653,7 +653,11 @@ export const getEnemySpriteFrame = (enemy, combatMode, now = 0) => {
   if (family === 'looterCaptain') return `looterCaptainWalk${walkFrame}`;
   if (family === 'looter') return `looterWalk${walkFrame}`;
   if (family === 'cursedStatue') return `cursedStatueWalk${walkFrame}`;
-  if (family === 'stoneGuardianEnemy') return `stoneGuardianEnemyWalk${walkFrame}`;
+  if (family === 'stoneGuardianEnemy') {
+    // The mural sentry holds its ground; its walk cycle makes it skate in place.
+    if (enemy.combatPurpose === 'mural-memory-protection') return 'stoneGuardianEnemyIdle';
+    return `stoneGuardianEnemyWalk${walkFrame}`;
+  }
   if (family === 'mummy') return `mummyWalk${walkFrame}`;
   if (family === 'besGuardian') return `besGuardianWalk${walkFrame}`;
   if (family === 'riverCrab') return `riverCrabWalk${walkFrame}`;

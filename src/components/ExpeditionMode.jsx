@@ -1912,6 +1912,7 @@ export function ExpeditionMode({ onBackToMenu, audioControls = {}, onSendToLab }
           || event.detail?.target === 'journey-desert-map-seal-ready'
           || event.detail?.target === 'journey-route-gate'
           || event.detail?.target === 'journey-forgotten-mural-puzzle'
+          || event.detail?.target === 'journey-mural-guardian'
           || event.detail?.target === 'journey-scribe-exterior'
           || event.detail?.target === 'journey-scribe-chamber'
         )

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createJourneyFramePublication } from './expedition-journey/journeyFramePublication.js';
 import { createJourneyPlacementCache } from './expedition-journey/journeyPlacementCache.js';
+import { ensureMuralEncounter, resetMuralEncounter } from './expedition-journey/journeyMuralEncounter.js';
 import { getGroundedEnemyFloorOffset } from './expedition-journey/journeyUtils.js';
 
 import {
@@ -2372,6 +2373,16 @@ export default function ExpeditionJourney({
 
   const respawnAtCheckpoint = useCallback(() => {
     const current = stateRef.current;
+    if (current.currentSceneId === JOURNEY_SCENE_IDS.FORGOTTEN_MURAL_CHAMBER && current.muralEncounterEnabled) {
+      resetMuralEncounter(current, { recover: true });
+      current.notice = current.forgottenMuralChamberRestored
+        ? 'The image still protects you. Catch a blast behind the blue barrier, then counter.'
+        : 'Back in the sheltered alcove. Asha remembers the details she already read.';
+      current.itemPurposeNoticeTimer = 3;
+      keysRef.current = {};
+      syncHud();
+      return;
+    }
     const cp = current.activeCheckpoint;
     current.player.x = cp.x;
     current.player.y = cp.y - current.player.height;
@@ -5586,6 +5597,46 @@ export default function ExpeditionJourney({
           syncHud();
           return;
         }
+        if (target === 'journey-mural-guardian') {
+          const current = stateRef.current;
+          current.openingCameraRevealTimer = 0;
+          current.openingEntranceStageTimer = 0;
+          current.openingCameraRevealMode = null;
+          current.arrivalThresholdActive = false;
+          current.arrivalThresholdExitTransition = null;
+          current.arrivalThresholdTrial = null;
+          current.pendingGuardianChallenge = null;
+          current.templeThresholdTransition = null;
+          current.openingCinematic = null;
+          current.openingThresholdScene = null;
+          current.openingSphinxEncounter = null;
+          current.openingSphinxTimer = 0;
+          current.bossIntro = null;
+          current.bossIntroTimer = 0;
+          current.bossIntroPauseTimer = 0;
+          current.bossDomain = null;
+          current.activeGuardianChallenge = null;
+          current.sceneTransition = null;
+          current.forgottenMuralChamberTransition = null;
+          current.currentSceneId = JOURNEY_SCENE_IDS.FORGOTTEN_MURAL_CHAMBER;
+          current.currentSectionId = 'desert-entry';
+          current.forgottenMuralChamberEntered = true;
+          current.forgottenMuralChamberActive = true;
+          current.mummificationChamberActive = false;
+          current.scribeChamberActive = false;
+          current.hiddenRoomsFound?.add('forgotten-mural-chamber');
+          current.discoveredHiddenRouteIds?.add('desert-upper-survey-route');
+          current.forgottenMuralRelicSlidePuzzleOpen = false;
+          current.enemiesDisabled = false;
+          ensureMuralEncounter(current);
+          resetMuralEncounter(current, { recover: true });
+          current.notice = 'Read the three details in the sheltered alcove. E to inspect; J / K to attack; L to dodge.';
+          current.itemPurposeNoticeTimer = 4;
+          keysRef.current = {};
+          step(0);
+          syncHud();
+          return;
+        }
         if (target === 'journey-forgotten-mural-puzzle') {
           const current = stateRef.current;
           current.openingThresholdScene = null;
@@ -5966,6 +6017,15 @@ export default function ExpeditionJourney({
                   </button>
                 ))}
                 <span style={{ opacity: 0.45, padding: '0 2px' }}>|</span>
+                {scopedJourneyAssetPacks.isEgyptJourney && <button
+                  type="button"
+                  data-mural-prototype
+                  onClick={(event) => {
+                    window.dispatchEvent(new CustomEvent('expedition-dev-jump', { detail: { target: 'journey-mural-guardian' } }));
+                    event.currentTarget.blur();
+                  }}
+                  style={{ cursor: 'pointer', padding: '2px 7px', borderRadius: 4, font: 'inherit', background: '#24444a', border: '1px solid #7dd3fc', color: '#ecfeff' }}
+                >Mural Guardian</button>}
                 {[
                   { id: 'mummification-chamber-exterior-structure', label: 'Mummif. (hidden)' },
                   { id: 'forgotten-mural-climb-structure', label: 'Mural' },

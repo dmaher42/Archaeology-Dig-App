@@ -1,3 +1,33 @@
+import { getMuralRevealProgress } from './journeyMuralEncounter.js';
+
+const muralRevealLayers = new WeakMap();
+function getMuralRevealLayer(image) {
+  if (muralRevealLayers.has(image)) return muralRevealLayers.get(image);
+  const layer = typeof OffscreenCanvas === 'function'
+    ? new OffscreenCanvas(420, 420)
+    : image.ownerDocument?.createElement('canvas');
+  if (!layer) return image;
+  layer.width = 420;
+  layer.height = 420;
+  const paint = layer.getContext('2d');
+  if (!paint) return image;
+  paint.drawImage(image, 0, 0, 420, 420);
+  paint.globalCompositeOperation = 'destination-in';
+  // Cache the softened raster once; drawing the revealed wall costs one image
+  // per frame, and its edges let the original masonry show through.
+  for (const [x, y] of [[420, 0], [0, 420]]) {
+    const mask = paint.createLinearGradient(0, 0, x, y);
+    mask.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    mask.addColorStop(0.07, '#000');
+    mask.addColorStop(0.93, '#000');
+    mask.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    paint.fillStyle = mask;
+    paint.fillRect(0, 0, 420, 420);
+  }
+  muralRevealLayers.set(image, layer);
+  return layer;
+}
+
 export function drawTempleThresholdHallInteriorFrame(ctx, current, now, deps) {
   const {
     ARRIVAL_THRESHOLD_ASSET_VERSION,
@@ -101,9 +131,10 @@ export function drawForgottenMuralChamberInteriorFrame(ctx, current, now, deps) 
 
     if (current.forgottenMuralChamberRestored) {
       const revealAsset = forgottenMuralHiddenRevealRef.current;
-      const revealPulse = current.cinematicEvent?.id === 'forgotten-mural-relic-slide-puzzle-solved'
+      const revealPulse = ['forgotten-mural-relic-slide-puzzle-solved', 'forgotten-mural-protection-restored'].includes(current.cinematicEvent?.id)
         ? clamp(current.cinematicTimer / 4.2, 0, 1)
         : 0;
+      const revealProgress = getMuralRevealProgress(current);
       const muralX = 390;
       const muralY = 78;
       const muralWidth = 420;
@@ -113,6 +144,7 @@ export function drawForgottenMuralChamberInteriorFrame(ctx, current, now, deps) 
       const revealedGlow = 0.74 + Math.sin(now / 260) * 0.08 + revealPulse * 0.38;
 
       ctx.save();
+      ctx.globalAlpha = revealProgress;
       ctx.globalCompositeOperation = 'screen';
       const revealBacklight = ctx.createRadialGradient(muralCenterX, muralCenterY, 30, muralCenterX, muralCenterY, 350);
       revealBacklight.addColorStop(0, `rgba(250, 204, 21, ${0.3 * revealedGlow})`);
@@ -122,29 +154,22 @@ export function drawForgottenMuralChamberInteriorFrame(ctx, current, now, deps) 
       ctx.fillRect(muralX - 130, muralY - 120, muralWidth + 260, muralHeight + 220);
       ctx.restore();
 
-      ctx.save();
-      ctx.globalAlpha = 0.72 + revealPulse * 0.12;
-      ctx.fillStyle = 'rgba(15, 10, 7, 0.72)';
-      ctx.shadowColor = 'rgba(250, 204, 21, 0.52)';
-      ctx.shadowBlur = 16 + revealPulse * 22;
-      ctx.fillRect(muralX - 10, muralY - 10, muralWidth + 20, muralHeight + 20);
-      ctx.strokeStyle = `rgba(250, 204, 21, ${0.64 + revealPulse * 0.18})`;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(muralX - 10, muralY - 10, muralWidth + 20, muralHeight + 20);
-      ctx.restore();
-
       if (revealAsset.loaded && revealAsset.image) {
         ctx.save();
-        ctx.globalAlpha = 0.9 + revealPulse * 0.08;
-        ctx.shadowColor = 'rgba(250, 204, 21, 0.5)';
-        ctx.shadowBlur = 16 + revealPulse * 26;
-        ctx.filter = `sepia(3%) saturate(108%) brightness(${100 + revealPulse * 6}%) contrast(106%)`;
-        ctx.drawImage(revealAsset.image, muralX, muralY, muralWidth, muralHeight);
-        ctx.filter = 'none';
+        ctx.globalAlpha = revealProgress * (0.88 + revealPulse * 0.08);
+        const revealImage = getMuralRevealLayer(revealAsset.image);
+        ctx.drawImage(revealImage, muralX, muralY, muralWidth, muralHeight);
+        // The painting already has a carved border. Blend its edges into the
+        // stone instead of adding a second, bright interface frame.
+        const edgeShade = ctx.createRadialGradient(muralCenterX, muralCenterY, 145, muralCenterX, muralCenterY, 290);
+        edgeShade.addColorStop(0, 'rgba(13, 10, 8, 0)');
+        edgeShade.addColorStop(1, 'rgba(13, 10, 8, 0.7)');
+        ctx.fillStyle = edgeShade;
+        ctx.fillRect(muralX, muralY, muralWidth, muralHeight);
         ctx.restore();
       } else {
         ctx.save();
-        ctx.globalAlpha = 0.16;
+        ctx.globalAlpha = 0.16 * revealProgress;
         ctx.fillStyle = 'rgba(250, 204, 21, 0.38)';
         ctx.fillRect(muralX, muralY, muralWidth, muralHeight);
         ctx.restore();

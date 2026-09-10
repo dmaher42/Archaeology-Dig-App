@@ -1830,7 +1830,7 @@ test('first Egypt secret route rewards curiosity without changing main progressi
     ['forgotten-mural-priest-passage-shelf', 'SACRED_MURAL_APPROACH_X\\(1145\\)', 104, 260],
     ['forgotten-mural-column-shelf', 'SACRED_MURAL_APPROACH_X\\(1180\\)', 44, 230],
     ['forgotten-mural-upper-doorway-floor', 'SACRED_MURAL_APPROACH_X\\(1212\\)', -42, 250],
-    ['forgotten-mural-alcove-floor', '5010', 318, 2600],
+    ['forgotten-mural-alcove-floor', 'X\\(880\\)', 318, 1120],
     ['forgotten-mural-forward-passage-step', 'SACRED_MURAL_APPROACH_X\\(1223\\)', -54, 220],
     ['forgotten-mural-return-masonry', 'SACRED_MURAL_APPROACH_X\\(1219\\)', 52, 235],
   ].forEach(([id, xPattern, y, width]) => {
@@ -1986,7 +1986,8 @@ test('forgotten mural relic fragments open an in-room slide puzzle before restor
   assert.match(journeyComponentSource, /FORGOTTEN_MURAL_HIDDEN_MEMORY_REVEAL_SRC = 'assets\/expedition\/environment\/desert-temple\/forgotten-mural-hidden-memory-reveal-2026-06-01\.png'/);
   assert.match(journeyComponentSource, /forgottenMuralHiddenRevealRef/);
   assert.match(journeyComponentSource, /forgottenMuralHiddenRevealLoaded:\s*forgottenMuralHiddenRevealRef\.current\.loaded/);
-  assert.match(journeySceneRendererSource, /ctx\.drawImage\(revealAsset\.image,\s*muralX,\s*muralY,\s*muralWidth,\s*muralHeight\)/);
+  assert.match(journeySceneRendererSource, /getMuralRevealLayer\(revealAsset\.image\)/);
+  assert.match(journeySceneRendererSource, /ctx\.drawImage\(revealImage,\s*muralX,\s*muralY,\s*muralWidth,\s*muralHeight\)/);
   assert.doesNotMatch(journeyComponentSource, /memoryAnchorDots/);
   assert.match(journeyComponentSource, /forgottenMuralPuzzleReady[\s\S]*?current\.forgottenMuralRelicSlidePuzzleOpen = true/);
   assert.match(journeyComponentSource, /isForgottenMuralRelicSlidePuzzleSolved\(nextTiles\)[\s\S]*?current\.forgottenMuralChamberRestored = true/);

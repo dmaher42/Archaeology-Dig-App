@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 
 import { JourneyControlsReference } from './journeyControlsReference.jsx';
+import { MURAL_CLUES, MURAL_GUARDIAN_ID } from './journeyMuralEncounter.js';
 
 // Expedition HUD glyphs — period iconography in place of stock UI icons so the
 // overlay reads as part of the dig, not a debug layer.
@@ -167,6 +168,9 @@ export function JourneyPlayerOverlays({
   respawnAtCheckpoint,
 }) {
   const showDevEnemyPlaytestAssist = import.meta.env.DEV;
+  const muralActive = gameState.currentSceneId === 'forgotten-mural-chamber' && gameState.muralEncounterEnabled;
+  const muralCluesRead = MURAL_CLUES.filter(clue => gameState.muralInteraction?.objectStates?.[clue.id] === 'inspected').length;
+  const muralCounterOpen = muralActive && gameState.enemies?.some(enemy => enemy.id === MURAL_GUARDIAN_ID && enemy.muralCounterTimer > 0);
 
   return (
     <>
@@ -190,7 +194,7 @@ export function JourneyPlayerOverlays({
                   </em>
                 </div>
                 <div className="journey-floating-hud-status">
-                  {getSectionDisplayName(gameState.currentSectionId) || 'Surveying'}
+                  {muralActive ? 'Mural Chamber' : getSectionDisplayName(gameState.currentSectionId) || 'Surveying'}
                 </div>
               </div>
 
@@ -239,7 +243,23 @@ export function JourneyPlayerOverlays({
                 </div>
               )}
 
-              {!bossDomainHudSuppressed && (
+              {muralActive && (
+                <div className="journey-floating-hud-cluster journey-floating-hud-count journey-floating-hud-gate">
+                  <span>Mural Chamber</span>
+                  <strong>{gameState.muralGuardianDefeated ? 'Memories protected'
+                    : muralCounterOpen ? 'Strike the guardian'
+                    : gameState.forgottenMuralChamberRestored ? 'Let the barrier catch a blast'
+                      : gameState.muralInteraction?.carriedItemId ? 'Restore protection'
+                        : muralCluesRead === 3 ? 'Lift the fallen wing' : 'Read the altered image'}</strong>
+                  <em>{gameState.muralGuardianDefeated ? 'Leave through the left doorway'
+                    : muralCounterOpen ? 'J then K · return before its guard rises'
+                    : gameState.forgottenMuralChamberRestored ? 'Take cover to its left · then J / K'
+                      : gameState.muralInteraction?.carriedItemId ? 'Match the wing marks · E place'
+                        : muralCluesRead === 3 ? 'E pick up the fragment'
+                          : `${muralCluesRead}/3 details · E inspect`}</em>
+                </div>
+              )}
+              {!bossDomainHudSuppressed && !muralActive && (
                 <div className="journey-floating-hud-cluster journey-floating-hud-count journey-floating-hud-gate">
                   <span>Next seal</span>
                   <strong>{activeHudGateGuidance?.activeGateName || 'Route Seal'}</strong>
