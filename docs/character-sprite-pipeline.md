@@ -19,6 +19,15 @@ It exists to stop character identity drift, prevent broken or inconsistent sheet
 
 Do not create a new loader, duplicate runtime path, or parallel sprite system when the existing Journey atlas loaders can be extended.
 
+### Current Asha movement import (2026-09-11)
+
+- The owner approved the forward-leaning walk and its leg alternation. The exact approved source and approval record are `asset-sources/expedition/player/asha-reference-warrior-source/asha-reference-warrior-grounded-walk-approved-2048x1024-2026-09-11.png` and its dated approval JSON.
+- The owner subsequently approved the separate run with "yes it looks natural". The exact run source is `asset-sources/expedition/player/asha-reference-warrior-source/asha-reference-warrior-grounded-run-approved-2048x1024-2026-09-11.png`, SHA256 `1efc1410d03f5359c1889815587294bcfa90098cfff13681baa66b731af50a66`, with its dated approval JSON and generation prompts alongside it.
+- Egypt now selects `asha-reference-warrior-grounded-run-spritesheet.{png,json}`. Only `run` row2 changes from the grounded-walk atlas; `walk`, `survey_walk` and all12 other rows are preserved. Ordinary movement above190px/s selects the distinct run using existing controls, cadence, movement speed and physics.
+- The unchanged `asha-reference-warrior-grounded-walk-spritesheet.{png,json}` is the immediate loading fallback. The older `asha-reference-warrior-dodge-preview-spritesheet.{png,json}` also remains untouched.
+- Rebuild only the run import with `python -B scripts/build_asha_reference_warrior_atlas.py --approved-run-only`. It reads the existing grounded-walk pair, applies one fixed half-scale and anchor conversion, validates bounds and preserves all14 other rows. Source flightframes3/7 keep their height above the shared floor; never align those airborne soles to ground.
+- The earlier `--approved-walk-only` mode remains available to recreate the walk baseline from the dodge pair. Do not run the full base rebuild for a movement-only import.
+
 ## Character Identity Rule
 
 Every playable character, NPC, enemy, and boss needs an approved master reference before new animation rows are accepted.

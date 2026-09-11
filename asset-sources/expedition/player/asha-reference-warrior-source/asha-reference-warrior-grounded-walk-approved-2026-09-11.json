@@ -1,0 +1,22 @@
+{
+  "role": "approved-source",
+  "image": "asha-reference-warrior-grounded-walk-approved-2048x1024-2026-09-11.png",
+  "sha256": "3595bfd8015d205f317986bb54ff932dd685394a627fdfc57bdf067c55f9ca35",
+  "approvalDate": "2026-09-11",
+  "ownerApproval": "the walk looks good and legs alternate",
+  "scope": "Owner approved the forward-leaning posture revision and its walking motion after viewing the animated comparison. This supersedes the earlier unapproved-study status for this exact PNG.",
+  "source": "output/imagegen/asha-movement-2026-09-10/posture-revision/walk-posture-candidate.png",
+  "generationPrompt": "asha-reference-warrior-grounded-walk-approved-2026-09-11.prompt.md",
+  "imageWidth": 2048,
+  "imageHeight": 1024,
+  "columns": 4,
+  "rows": 2,
+  "frameCount": 8,
+  "frameWidth": 512,
+  "frameHeight": 512,
+  "anchorX": 256,
+  "anchorY": 496,
+  "sourceHeight": 465,
+  "runtimeRows": ["walk", "run", "survey_walk"],
+  "runtimeNote": "The existing game selects run at normal held-arrow speed. All three grounded movement rows previously shared the same source cycle and now share this approved cycle; cadence, movement speed, physics and non-movement art stay unchanged."
+}

@@ -8,11 +8,11 @@ import {
   sacredMuralExteriorX,
   sacredScribeExteriorX,
   scaleJourneyX,
-} from './journeyConstants';
-import { GUARDIAN_KNOWLEDGE_CHALLENGES, GUARDIAN_KNOWLEDGE_QUESTIONS, ROUTE_GATES, STAGE_ENTRANCE_FEATURES } from './journeyDataRouter';
-import { createChamberDoorVisuals, createChamberDoorVisualsById } from './journeySacredRooms';
-import { clamp, getSectionForX } from './journeyUtils';
-import { getRitualChamberEntryGeometry } from './ritualBuildingClimb';
+} from './journeyConstants.js';
+import { GUARDIAN_KNOWLEDGE_CHALLENGES, GUARDIAN_KNOWLEDGE_QUESTIONS, ROUTE_GATES, STAGE_ENTRANCE_FEATURES } from './journeyDataRouter.js';
+import { createChamberDoorVisuals, createChamberDoorVisualsById } from './journeySacredRooms.js';
+import { clamp, getPlatformSurfaceYAtX, getSectionForX } from './journeyUtils.js';
+import { getRitualChamberEntryGeometry } from './ritualBuildingClimb.js';
 
 export const OPENING_PYRAMID_FACADE_WORLD_LEFT_X = -82;
 export const DESERT_ENTRY_RETIRED_BACKGROUND_PROP_IDS = new Set([
@@ -339,8 +339,18 @@ export const TEMPLE_APPROACH_RAMP_ASSIST = {
   maxSnapUp: 18,
 };
 export const TEMPLE_APPROACH_RAMP_LOWER_PATH_FOOT_Y = GROUND_Y;
-export const getTempleApproachRampSurfaceY = (centerX) => {
+export const getTempleApproachRampSurfaceY = (centerX, platforms = null) => {
   const points = TEMPLE_APPROACH_RAMP_WALK_SURFACE;
+  if (Array.isArray(platforms) && points.every(point => point.y === GROUND_Y)) {
+    // The old ramp is now flat. Its assist must use the edited desert floor,
+    // including collapse fragments, rather than catch landings 13px above it.
+    const floor = platforms.find(platform => (
+      (platform.id === 'desert-entry-floor-opening' || platform.editorSourceId === 'desert-entry-floor-opening')
+      && platform.collidable !== false && platform.collision !== 'blocker' && !platform.sceneId
+      && centerX >= platform.x && centerX <= platform.x + platform.width
+    ));
+    return floor ? getPlatformSurfaceYAtX(floor, centerX) : Number.NaN;
+  }
   if (centerX <= points[0].x) return points[0].y;
   for (let index = 1; index < points.length; index += 1) {
     const previous = points[index - 1];

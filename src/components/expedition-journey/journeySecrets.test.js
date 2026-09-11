@@ -3358,7 +3358,8 @@ test('Egypt Journey uses the Asha atlas through the existing player renderer', (
   assert.match(journeyConstantsSource, /PLAYER_HERO_SPRITE_ATLAS_JSON/);
   assert.match(journeyConstantsSource, /asha-reference-warrior-dodge-preview-spritesheet\.json/);
   assert.doesNotMatch(journeyConstantsSource, /asha-v4-spritesheet\.json/);
-  assert.match(journeyConstantsSource, /PLAYER_HERO_SPRITE_VERSION = 'asha-reference-warrior-dodge-backstep-tone-matched-2026-06-05'/);
+  assert.match(journeyConstantsSource, /PLAYER_HERO_SPRITE_VERSION = 'asha-reference-warrior-grounded-run-2026-09-11'/);
+  assert.match(journeyConstantsSource, /PLAYER_HERO_PRE_RUN_SPRITE_VERSION = 'asha-reference-warrior-grounded-walk-2026-09-11'/);
   assert.equal(ashaReferenceWarriorDodgePreviewAtlas.masterReference, 'asha-reference-warrior-master-reference.png');
   assert.equal(ashaReferenceWarriorDodgePreviewAtlas.status, 'approved-asha-reference-warrior-dodge-backstep-tone-matched');
   assert.equal(ashaReferenceWarriorDodgePreviewAtlas.draw.rowScaleMultipliers.run, 0.965);
@@ -7143,7 +7144,7 @@ test('dodge visual state uses the preview dodge atlas row with the old fallback 
   assert.match(journeyComponentSource, /current\.dodgeTimer > 0 && hasDedicatedDodgeRow/);
   assert.match(journeyComponentSource, /current\.dodgeTrail = \[\];/);
   assert.match(journeyComponentSource, /current\.dodgeTrail\.unshift/);
-  assert.match(journeyComponentSource, /const ghostGroundPlaneRenderY = getGroundPlaneEntityRenderY/);
+  assert.match(journeyComponentSource, /const ghostGroundPlaneRenderY = getPlayerGroundPlaneRenderY/);
   assert.match(journeyComponentSource, /drawPlayerSprite\(ctx, ghost\.x - cameraX, ghostRenderY, player\.width, player\.height, ghost\.dir, 0, now\)/);
 });
 

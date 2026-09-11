@@ -128,6 +128,7 @@ import {
 } from './journeyDataRouter';
 import {
   clampCameraX,
+  getCameraFollowStep,
   JOURNEY_CAMERA,
   JOURNEY_VIEWPORT,
   JOURNEY_WORLD_LAYOUT,
@@ -338,6 +339,7 @@ export function useJourneySimulation({
   triggerJourneyRescue,
   updateArrivalThresholdTrial,
   updateHostileStepMultiplier,
+  updatePlayerVisualGrounding,
   wasGroundedRef,
   applyOpeningEntranceStage,
 }) {
@@ -808,7 +810,7 @@ export function useJourneySimulation({
       current.dodgeTrail = [];
     } else if (current.dodgeTimer > 0) {
       if (!current.dodgeTrail) current.dodgeTrail = [];
-      current.dodgeTrail.unshift({ x: player.x, y: player.y, dir: player.direction, alpha: 0.38 });
+      current.dodgeTrail.unshift({ x: player.x, y: player.y, dir: player.direction, alpha: 0.38, visualGroundOffset: player.visualGrounding?.offset });
       if (current.dodgeTrail.length > 4) current.dodgeTrail.length = 4;
     } else if (current.dodgeTrail?.length) {
       current.dodgeTrail = current.dodgeTrail
@@ -912,7 +914,7 @@ export function useJourneySimulation({
       current.attackQueued = false;
       player.vx = 0;
       player.vy = 0;
-      updatePlayerAnimation(current, dt);
+      updatePlayerAnimation(current, dt, playerSpriteRef.current.atlas);
       if (current.discoveryEntranceTimer <= 0 && !current.discoveryEntranceHandoffStarted) {
         current.discoveryEntranceHandoffStarted = true;
         current.discoveryEntranceActive = false;
@@ -940,7 +942,7 @@ export function useJourneySimulation({
       player.x = scene.playerX ?? player.x;
       player.y = startY + (endY - startY) * easedFall;
       player.onGround = fallProgress >= 1;
-      updatePlayerAnimation(current, dt);
+      updatePlayerAnimation(current, dt, playerSpriteRef.current.atlas);
       return;
     }
     if (current.templeThresholdTransition?.lockMovement) {
@@ -949,7 +951,7 @@ export function useJourneySimulation({
       player.vy = 0;
       player.onGround = true;
       player.jumpBufferTimer = 0;
-      updatePlayerAnimation(current, dt);
+      updatePlayerAnimation(current, dt, playerSpriteRef.current.atlas);
       return;
     }
     if ((current.sceneTransition || current.forgottenMuralChamberTransition)?.lockMovement) {
@@ -958,7 +960,7 @@ export function useJourneySimulation({
       player.vy = 0;
       player.onGround = true;
       player.jumpBufferTimer = 0;
-      updatePlayerAnimation(current, dt);
+      updatePlayerAnimation(current, dt, playerSpriteRef.current.atlas);
       return;
     }
     current.bossIntroPauseTimer = Math.max(0, (current.bossIntroPauseTimer || 0) - dt);
@@ -966,7 +968,7 @@ export function useJourneySimulation({
       current.attackQueued = false;
       player.vx = 0;
       player.vy = 0;
-      updatePlayerAnimation(current, dt);
+      updatePlayerAnimation(current, dt, playerSpriteRef.current.atlas);
       return;
     }
 
@@ -1075,7 +1077,7 @@ export function useJourneySimulation({
     player.vy += GRAVITY * dt;
     player.x += player.vx * dt;
     player.y += player.vy * dt;
-    updatePlayerAnimation(current, dt);
+    updatePlayerAnimation(current, dt, playerSpriteRef.current.atlas);
 
     // Bounds
     player.x = clamp(player.x, 0, WORLD_WIDTH - player.width);
@@ -1424,7 +1426,10 @@ export function useJourneySimulation({
       && player.vy >= -25
       && templeApproachRampClimbRequested
     ) {
-      const rampSurfaceY = getTempleApproachRampSurfaceY(playerCenterXForRamp);
+      const rampSurfaceY = getTempleApproachRampSurfaceY(
+        playerCenterXForRamp,
+        scopedJourneyAssetPacks.isEgyptJourney ? available : null,
+      );
       const snapDistance = playerFootY - rampSurfaceY;
       if (
         snapDistance >= -TEMPLE_APPROACH_RAMP_ASSIST.maxSnapUp
@@ -1438,6 +1443,8 @@ export function useJourneySimulation({
         landedThisFrame = true;
       }
     }
+
+    updatePlayerVisualGrounding(current, previousPlayer, available, dt);
 
     if (landedThisFrame && !wasGroundedRef.current) {
       player.landingFeedbackTimer = Math.min(0.22, 0.1 + (player.lastLandingImpact || 0) / 9000);
@@ -1454,6 +1461,9 @@ export function useJourneySimulation({
       current.cameraShakeStrength = Math.max(current.cameraShakeStrength, Math.min(0.12, (player.lastLandingImpact || 0) / 5200));
       audioControls?.playExpeditionSfx?.('land');
     }
+    // Resolve the pose again after collision so a landing never draws the old
+    // airborne pose. Zero time keeps the stride from advancing twice.
+    updatePlayerAnimation(current, 0, playerSpriteRef.current.atlas);
     if (
       current.activePlatformChallenge
       && !current.failed
@@ -4422,10 +4432,11 @@ export function useJourneySimulation({
         : camera.mode === 'stage-entrance'
           ? 0.16
         : JOURNEY_CAMERA.followSmoothing;
-    const cameraStep = clamp(
-      (current.targetCameraX - current.cameraX) * smoothing,
-      camera.mode === 'opening-reveal' || camera.mode === 'opening-entrance-stage' || camera.mode === 'opening-threshold' || camera.mode === 'stage-entrance' ? -42 : -JOURNEY_CAMERA.maxStep,
+    const cameraStep = getCameraFollowStep(
+      current.targetCameraX - current.cameraX,
+      smoothing,
       camera.mode === 'opening-reveal' || camera.mode === 'opening-entrance-stage' || camera.mode === 'opening-threshold' || camera.mode === 'stage-entrance' ? 42 : JOURNEY_CAMERA.maxStep,
+      dt,
     );
     current.cameraX = clampCameraX(current.cameraX + cameraStep);
 
@@ -4437,7 +4448,7 @@ export function useJourneySimulation({
       if (current.resources.time <= 0) triggerJourneyRescue('Time expired. Field team rescued.');
     }
 
-  }, [briefingOpen, audioControls, onComplete, triggerJourneyRescue, openingAtmosphereSfxKey, scopedJourneyAssetPacks.isChinaJourney, scopedJourneyAssetPacks.isEgyptJourney, scopedJourneyAssetPacks.isRomeJourney, targetCivilisation, buildBossRewardMoment, completeOpeningThresholdScene, enterLevelFromThreshold, startOpeningCinematic, startLevelThresholdEncounter, startTempleThresholdTransition, getActiveHiddenRoutes, getActiveSecretCollectibles, getActiveShardGateProgress, getAttackBox, getAttackHurtbox, getPlayerAttackNearMissTarget, getBossPhaseConfig, getBossVulnerabilityState, getDoorwayGateStatus, getEnemyPatternConfig, getObjectiveProgress, getGateGuidance, getRenderableCheckpoints, getRenderableHazards, getRenderablePlatforms, getRenderableTrapPlatforms, getLiveScorpionNestBlockers, getRouteAccessState, getRouteGateDoorwayEntries, isRouteRewardAccessible, isLowStamina, addCombatEffect, applyCombatHitImpact, applyOpeningEntranceStage, recordEnvironmentInteraction, getPlayerAttackState, getSectionDisplayName, getSectionDisplayTitle, resolveChamberEntryTrigger, resolveChamberReturnPoint, syncHud, updateArrivalThresholdTrial]);
+  }, [briefingOpen, audioControls, onComplete, triggerJourneyRescue, openingAtmosphereSfxKey, scopedJourneyAssetPacks.isChinaJourney, scopedJourneyAssetPacks.isEgyptJourney, scopedJourneyAssetPacks.isRomeJourney, targetCivilisation, buildBossRewardMoment, completeOpeningThresholdScene, enterLevelFromThreshold, startOpeningCinematic, startLevelThresholdEncounter, startTempleThresholdTransition, getActiveHiddenRoutes, getActiveSecretCollectibles, getActiveShardGateProgress, getAttackBox, getAttackHurtbox, getPlayerAttackNearMissTarget, getBossPhaseConfig, getBossVulnerabilityState, getDoorwayGateStatus, getEnemyPatternConfig, getObjectiveProgress, getGateGuidance, getRenderableCheckpoints, getRenderableHazards, getRenderablePlatforms, getRenderableTrapPlatforms, getLiveScorpionNestBlockers, getRouteAccessState, getRouteGateDoorwayEntries, isRouteRewardAccessible, isLowStamina, addCombatEffect, applyCombatHitImpact, applyOpeningEntranceStage, recordEnvironmentInteraction, getPlayerAttackState, getSectionDisplayName, getSectionDisplayTitle, resolveChamberEntryTrigger, resolveChamberReturnPoint, syncHud, updateArrivalThresholdTrial, updatePlayerVisualGrounding]);
 
   return { update };
 }

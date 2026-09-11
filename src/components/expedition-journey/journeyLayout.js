@@ -5,7 +5,7 @@ import {
   CANVAS_WIDTH,
   GROUND_Y,
   WORLD_WIDTH,
-} from './journeyConstants';
+} from './journeyConstants.js';
 
 export const JOURNEY_VIEWPORT = Object.freeze({
   width: CANVAS_WIDTH,
@@ -50,6 +50,18 @@ export const JOURNEY_HUD_SAFE_AREA = Object.freeze({
 export const clampCameraX = (cameraX) => (
   Math.max(0, Math.min(cameraX, JOURNEY_WORLD_LAYOUT.width - JOURNEY_VIEWPORT.width))
 );
+
+export const getCameraFollowStep = (distance, smoothing, maxStep, dt) => {
+  // The existing tuning describes one 60Hz frame. Scale both damping and the
+  // speed limit by elapsed time so display refresh rate does not change follow.
+  if (!Number.isFinite(dt) || dt <= 0) return 0;
+  const frameScale = dt * 60;
+  const elapsedSmoothing = frameScale === 1
+    ? smoothing
+    : 1 - (1 - smoothing) ** frameScale;
+  const stepLimit = maxStep * frameScale;
+  return Math.max(-stepLimit, Math.min(distance * elapsedSmoothing, stepLimit));
+};
 
 export const worldToScreenX = (worldX, cameraX) => worldX - cameraX;
 

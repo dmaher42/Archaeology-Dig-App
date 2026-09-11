@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
 from copy import deepcopy
 from pathlib import Path
@@ -18,6 +20,13 @@ TARGET_REFERENCE = TARGET_DIR / "asha-reference-warrior-reference.png"
 TARGET_MASTER_REFERENCE = TARGET_DIR / "asha-reference-warrior-master-reference.png"
 DODGE_PREVIEW_JSON = TARGET_DIR / "asha-reference-warrior-dodge-preview-spritesheet.json"
 DODGE_PREVIEW_PNG = TARGET_DIR / "asha-reference-warrior-dodge-preview-spritesheet.png"
+APPROVED_WALK_SOURCE = SOURCE_DIR / "asha-reference-warrior-grounded-walk-approved-2048x1024-2026-09-11.png"
+GROUNDED_WALK_JSON = TARGET_DIR / "asha-reference-warrior-grounded-walk-spritesheet.json"
+GROUNDED_WALK_PNG = TARGET_DIR / "asha-reference-warrior-grounded-walk-spritesheet.png"
+APPROVED_WALK_ROWS = ("walk", "run", "survey_walk")
+APPROVED_RUN_SOURCE = SOURCE_DIR / "asha-reference-warrior-grounded-run-approved-2048x1024-2026-09-11.png"
+GROUNDED_RUN_JSON = TARGET_DIR / "asha-reference-warrior-grounded-run-spritesheet.json"
+GROUNDED_RUN_PNG = TARGET_DIR / "asha-reference-warrior-grounded-run-spritesheet.png"
 
 TARGET_CELL_WIDTH = 390
 TARGET_CELL_HEIGHT = 256
@@ -301,7 +310,233 @@ def paste_exact_sprite_cell(
     }
 
 
+def build_approved_movement_atlas(
+    source_path: Path,
+    *,
+    baseline_png: Path,
+    baseline_json: Path,
+    replaced_rows: tuple[str, ...],
+    label: str,
+) -> tuple[Image.Image, dict, dict]:
+    """Replace fixed cells in a copy of an existing atlas, preserving every other row."""
+    baseline_metadata = json.loads(baseline_json.read_text(encoding="utf-8"))
+    with Image.open(baseline_png) as image:
+        baseline = image.convert("RGBA")
+    with Image.open(source_path) as image:
+        if image.size != (2048, 1024):
+            raise ValueError(f"Approved {label} source must be 2048x1024, got {image.size}")
+        source = image.convert("RGBA")
+    expected_size = (TARGET_CELL_WIDTH * 8, TARGET_CELL_HEIGHT * len(ROW_INDEX))
+    if baseline.size != expected_size or any(
+        baseline_metadata["frame"].get(key) != value
+        for key, value in {
+            "width": TARGET_CELL_WIDTH,
+            "height": TARGET_CELL_HEIGHT,
+            "groundLineY": TARGET_GROUND_LINE_Y,
+        }.items()
+    ):
+        raise ValueError(f"{baseline_png.name} no longer matches the 390x256 cell / ground 236 contract")
+    rows = {row["name"]: row for row in baseline_metadata["rows"]}
+    if len(rows) != len(ROW_INDEX) or any(
+        name not in rows or rows[name]["row"] != index for name, index in ROW_INDEX.items()
+    ):
+        raise ValueError(f"Baseline row layout changed; review the approved {label} import")
+
+    # Whole 512px cells share one scale and anchor. Never fit individual silhouettes.
+    # (256, 496) * 0.5 + (67, -12) = the atlas anchor (195, 236).
+    cells = []
+    frame_bounds = []
+    for index in range(8):
+        x, y = (index % 4) * 512, (index // 4) * 512
+        frame = source.crop((x, y, x + 512, y + 512))
+        source_bounds = frame.getchannel("A").getbbox()
+        resized = frame.resize((256, 256), Image.Resampling.LANCZOS)
+        resized_bounds = resized.getchannel("A").getbbox()
+        if source_bounds is None or resized_bounds is None:
+            raise ValueError(f"Approved {label} frame {index} is empty")
+        left, top, right, bottom = resized_bounds
+        placed_bounds = (left + 67, top - 12, right + 67, bottom - 12)
+        if (
+            placed_bounds[0] < 0 or placed_bounds[1] < 0
+            or placed_bounds[2] > TARGET_CELL_WIDTH or placed_bounds[3] > TARGET_CELL_HEIGHT
+        ):
+            raise ValueError(f"Approved {label} frame {index} would clip visible pixels: {placed_bounds}")
+        # Paste into an isolated cell so negative transparent padding cannot touch another row.
+        cell = Image.new("RGBA", (TARGET_CELL_WIDTH, TARGET_CELL_HEIGHT), (0, 0, 0, 0))
+        cell.paste(resized, (67, -12))
+        cells.append(cell)
+        frame_bounds.append({
+            "frame": index,
+            "sourceAlphaBounds": list(source_bounds),
+            "resizedAlphaBounds": list(resized_bounds),
+            "placedAlphaBounds": list(placed_bounds),
+        })
+
+    target = baseline.copy()
+    metadata = deepcopy(baseline_metadata)
+    replaced_keys = set()
+    for row_name in replaced_rows:
+        expected_keys = [frame_key(row_name, index) for index in range(8)]
+        if rows[row_name]["frameCount"] != 8 or rows[row_name]["frames"] != expected_keys:
+            raise ValueError(f"Baseline {row_name} no longer has the expected eight frames")
+        for index, key in enumerate(expected_keys):
+            region = metadata["regions"][key]
+            expected_region = {
+                "x": index * TARGET_CELL_WIDTH,
+                "y": ROW_INDEX[row_name] * TARGET_CELL_HEIGHT,
+                "w": TARGET_CELL_WIDTH,
+                "h": TARGET_CELL_HEIGHT,
+                "groundLineY": TARGET_GROUND_LINE_Y,
+            }
+            if any(region.get(field) != value for field, value in expected_region.items()):
+                raise ValueError(f"Baseline region {key} no longer matches its fixed cell")
+            target.paste(cells[index], (region["x"], region["y"]))
+            region["drawBounds"] = {"x": 0, "y": 0, "w": TARGET_CELL_WIDTH, "h": TARGET_CELL_HEIGHT}
+            metadata["poseSources"][key] = f"{source_path.name}:frame_{index:02d}"
+            replaced_keys.add(key)
+
+    preserved_names = [name for name in ROW_INDEX if name not in replaced_rows]
+    for name in preserved_names:
+        y = ROW_INDEX[name] * TARGET_CELL_HEIGHT
+        box = (0, y, baseline.width, y + TARGET_CELL_HEIGHT)
+        if baseline.crop(box).tobytes() != target.crop(box).tobytes():
+            raise ValueError(f"Preserved row pixels changed: {name}")
+    preserved_keys = set(baseline_metadata["regions"]) - replaced_keys
+    for key in preserved_keys:
+        if metadata["regions"][key] != baseline_metadata["regions"][key]:
+            raise ValueError(f"Preserved region changed: {key}")
+        if metadata["poseSources"].get(key) != baseline_metadata["poseSources"].get(key):
+            raise ValueError(f"Preserved pose source changed: {key}")
+    if any(metadata[key] != baseline_metadata[key] for key in ("frame", "draw", "rows")):
+        raise ValueError(f"Approved {label} import changed the baseline scale, anchor, or cadence")
+    report = {
+        "preservedRowsRGBAIdentical": len(preserved_names),
+        "preservedRegionsIdentical": len(preserved_keys),
+        "movementRegionsReplaced": len(replaced_keys),
+        "frameDrawAndCadenceUnchanged": True,
+        "alphaBoundsConvention": "[left, top, right, bottom], right/bottom exclusive; alpha > 0",
+        "frames": frame_bounds,
+    }
+    return target, metadata, report
+
+
+def approved_movement_provenance(
+    source_path: Path, baseline_png: Path, baseline_json: Path, replaced_rows: tuple[str, ...],
+) -> dict:
+    return {
+        "file": source_path.name,
+        "sha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
+        "status": "owner-approved",
+        "approvedDate": "2026-09-11",
+        "baselineImage": baseline_png.name,
+        "baselineImageSha256": hashlib.sha256(baseline_png.read_bytes()).hexdigest(),
+        "baselineMetadata": baseline_json.name,
+        "baselineMetadataSha256": hashlib.sha256(baseline_json.read_bytes()).hexdigest(),
+        "replacedRows": list(replaced_rows),
+        "sourceLayout": {"columns": 4, "rows": 2, "cellWidth": 512, "cellHeight": 512},
+        "sourceAnchor": {"x": 256, "y": 496},
+        "scale": 0.5,
+        "resampling": "Pillow LANCZOS",
+        "cellOffset": {"x": 67, "y": -12},
+        "atlasAnchor": {"x": 195, "y": TARGET_GROUND_LINE_Y},
+        "processing": "Whole-cell resize and translation only; no trim, key, or recolor.",
+    }
+
+
+def build_approved_walk_atlas(
+    source_path: Path = APPROVED_WALK_SOURCE,
+) -> tuple[Image.Image, dict, dict]:
+    target, metadata, report = build_approved_movement_atlas(
+        source_path,
+        baseline_png=DODGE_PREVIEW_PNG,
+        baseline_json=DODGE_PREVIEW_JSON,
+        replaced_rows=APPROVED_WALK_ROWS,
+        label="walk",
+    )
+
+    metadata["image"] = GROUNDED_WALK_PNG.name
+    metadata["source"] = "asha-reference-warrior-grounded-walk-approved-2026-09-11"
+    metadata["status"] = "approved-asha-reference-warrior-grounded-walk"
+    metadata["description"] += (
+        " Walk, run, and survey_walk now share the owner-approved eight-frame grounded "
+        "walking cycle, with fixed cell anchors and the existing animation cadence and scale. "
+        "All other animation rows are preserved from the dodge baseline."
+    )
+    metadata["approvedWalkSource"] = approved_movement_provenance(
+        source_path, DODGE_PREVIEW_PNG, DODGE_PREVIEW_JSON, APPROVED_WALK_ROWS,
+    )
+    # Retain the existing walk-only report contract as well as its exact output metadata.
+    report = {
+        "nonmovementRowsRGBAIdentical": report.pop("preservedRowsRGBAIdentical"),
+        "nonmovementRegionsIdentical": report.pop("preservedRegionsIdentical"),
+        **report,
+    }
+    return target, metadata, report
+
+
+def write_approved_walk_atlas() -> None:
+    target, metadata, report = build_approved_walk_atlas()
+    target.save(GROUNDED_WALK_PNG)
+    GROUNDED_WALK_JSON.write_text(f"{json.dumps(metadata, indent=2)}\n", encoding="utf-8")
+    print(f"Wrote {GROUNDED_WALK_PNG.relative_to(ROOT)}")
+    print(f"Wrote {GROUNDED_WALK_JSON.relative_to(ROOT)}")
+    print(json.dumps(report, indent=2))
+
+
+def build_approved_run_atlas(
+    source_path: Path = APPROVED_RUN_SOURCE,
+) -> tuple[Image.Image, dict, dict]:
+    target, metadata, report = build_approved_movement_atlas(
+        source_path,
+        baseline_png=GROUNDED_WALK_PNG,
+        baseline_json=GROUNDED_WALK_JSON,
+        replaced_rows=("run",),
+        label="run",
+    )
+    metadata["image"] = GROUNDED_RUN_PNG.name
+    metadata["source"] = "asha-reference-warrior-grounded-run-approved-2026-09-11"
+    metadata["status"] = "approved-asha-reference-warrior-grounded-run"
+    metadata["description"] += (
+        " The run row now uses the owner-approved eight-frame running cycle, preserving "
+        "its airborne frames with the same fixed source-cell scale and anchor. Walk, "
+        "survey_walk, and all other rows remain unchanged from the approved walk atlas."
+    )
+    metadata["approvedRunSource"] = approved_movement_provenance(
+        source_path, GROUNDED_WALK_PNG, GROUNDED_WALK_JSON, ("run",),
+    )
+    return target, metadata, report
+
+
+def write_approved_run_atlas() -> None:
+    target, metadata, report = build_approved_run_atlas()
+    target.save(GROUNDED_RUN_PNG)
+    GROUNDED_RUN_JSON.write_text(f"{json.dumps(metadata, indent=2)}\n", encoding="utf-8")
+    print(f"Wrote {GROUNDED_RUN_PNG.relative_to(ROOT)}")
+    print(f"Wrote {GROUNDED_RUN_JSON.relative_to(ROOT)}")
+    print(json.dumps(report, indent=2))
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Build the Asha reference-warrior sprite atlases.")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument(
+        "--approved-walk-only",
+        action="store_true",
+        help="Create the grounded-walk pair from the existing dodge baseline without rebuilding or overwriting it.",
+    )
+    modes.add_argument(
+        "--approved-run-only",
+        action="store_true",
+        help="Create the grounded-run pair from the existing grounded-walk baseline without rebuilding or overwriting it.",
+    )
+    args = parser.parse_args()
+    if args.approved_walk_only:
+        write_approved_walk_atlas()
+        return
+    if args.approved_run_only:
+        write_approved_run_atlas()
+        return
+
     metadata = json.loads(BASE_ATLAS_JSON.read_text(encoding="utf-8"))
     cell_w = TARGET_CELL_WIDTH
     cell_h = TARGET_CELL_HEIGHT
@@ -427,6 +662,10 @@ def main() -> None:
     print(f"Wrote {DODGE_PREVIEW_PNG.relative_to(ROOT)}")
     print(f"Wrote {DODGE_PREVIEW_JSON.relative_to(ROOT)}")
     print(f"Wrote {TARGET_REFERENCE.relative_to(ROOT)}")
+    if APPROVED_WALK_SOURCE.exists():
+        write_approved_walk_atlas()
+    if APPROVED_RUN_SOURCE.exists():
+        write_approved_run_atlas()
 
 
 if __name__ == "__main__":

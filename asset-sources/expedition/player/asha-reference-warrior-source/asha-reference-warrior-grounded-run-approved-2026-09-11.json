@@ -1,0 +1,32 @@
+{
+  "role": "approved-source",
+  "image": "asha-reference-warrior-grounded-run-approved-2048x1024-2026-09-11.png",
+  "sha256": "1efc1410d03f5359c1889815587294bcfa90098cfff13681baa66b731af50a66",
+  "approvalDate": "2026-09-11",
+  "ownerApproval": "yes it looks natural",
+  "scope": "Owner approved the exact new run after viewing the approved-walk versus new-run animated comparison. This supersedes its candidate-only status for visual quality and natural motion.",
+  "source": "output/imagegen/asha-run-2026-09-11/asha-run-candidate.png",
+  "generationPrompt": "asha-reference-warrior-grounded-run-approved-2026-09-11.prompt.md",
+  "imageWidth": 2048,
+  "imageHeight": 1024,
+  "columns": 4,
+  "rows": 2,
+  "frameCount": 8,
+  "frameWidth": 512,
+  "frameHeight": 512,
+  "anchorX": 256,
+  "anchorY": 496,
+  "sourceHeight": 465,
+  "runtimeRows": [
+    "run"
+  ],
+  "flightFrames": [
+    3,
+    7
+  ],
+  "flightClearance": [
+    41,
+    40
+  ],
+  "runtimeNote": "Replace run row2 only. Walk/survey rows retain the separately approved walk. Existing speed selection, movement cadence, scale and physics remain unchanged."
+}

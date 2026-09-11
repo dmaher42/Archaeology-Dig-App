@@ -342,6 +342,11 @@ export function useJourneySnapshot({
       playerSpriteFallbackSrc: playerSpriteRef.current.fallbackSrc || playerHeroSpriteConfig.fallbackSrc,
       playerAnimationState: current.player.animationState || 'idle',
       playerAnimationFrame: current.player.animationFrame ?? 1,
+      playerVisualGroundOffset: Number.isFinite(renderStats.playerVisualGroundOffset)
+        ? Number(renderStats.playerVisualGroundOffset.toFixed(2)) : null,
+      playerRenderedFootY: Number.isFinite(renderStats.playerRenderedFootY)
+        ? Number(renderStats.playerRenderedFootY.toFixed(2)) : null,
+      playerVisualLandingSurfaceY: renderStats.playerVisualLandingSurfaceY ?? null,
       playerSpriteScale: Number((current.player.spriteScale || PLAYER_SPRITE_SCALE).toFixed(3)),
       environmentAssetsLoaded: Boolean(environmentAssets.loaded),
       environmentAssetsReady: Boolean(environmentAssets.ready),

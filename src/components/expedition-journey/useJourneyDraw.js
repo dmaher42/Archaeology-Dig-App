@@ -207,6 +207,7 @@ export function useJourneyDraw({
   getGateGuidance,
   getGroundPlaneEntityRenderY,
   getJourneySceneId,
+  getPlayerGroundPlaneRenderY,
   getPlayerAttackState,
   getRenderableCheckpoints,
   getRenderableHazards,
@@ -281,7 +282,7 @@ export function useJourneyDraw({
       : 0;
     const isPlayerNear = (worldX, distance = 240) => Math.abs((player.x + player.width / 2) - worldX) < distance;
     const chamberSceneActive = isInteriorChamberScene(current);
-    const playerGroundPlaneRenderY = getGroundPlaneEntityRenderY(player, current);
+    const playerGroundPlaneRenderY = getPlayerGroundPlaneRenderY(player, current);
     const activeRouteGate = chamberSceneActive ? null : getNextJourneyRouteGate(ROUTE_GATES, current);
     const activeGateGuidance = activeRouteGate ? getGateGuidance(activeRouteGate, current) : null;
     const playerCenterX = player.x + player.width / 2;
@@ -309,6 +310,12 @@ export function useJourneyDraw({
     ).toFixed(2));
     const secretVerticalCameraOffset = current.secretVerticalCameraOffset || 0;
     current.renderStats = {
+      playerVisualGroundOffset: playerGroundPlaneRenderY - player.y,
+      playerRenderedFootY: playerGroundPlaneRenderY + player.height,
+      playerVisualLandingSurfaceY: !chamberSceneActive && !current.arrivalThresholdActive
+        && player.visualGrounding?.x === player.x && player.visualGrounding?.y === player.y
+        && player.visualGrounding?.onGround === Boolean(player.onGround)
+        ? player.visualGrounding.landingSurfaceY ?? null : null,
       visibleLabelCount: 0,
       labelSuppressionActive,
       atlasTuningVersion: ATLAS_TUNING_VERSION,
@@ -1182,11 +1189,12 @@ export function useJourneyDraw({
       current.dodgeTrail.forEach((ghost) => {
         ctx.save();
         ctx.globalAlpha = clamp(ghost.alpha, 0, 0.35);
-        const ghostGroundPlaneRenderY = getGroundPlaneEntityRenderY({
+        const ghostGroundPlaneRenderY = getPlayerGroundPlaneRenderY({
           x: ghost.x,
           y: ghost.y,
           width: player.width,
           height: player.height,
+          visualGroundOffset: ghost.visualGroundOffset,
         }, current);
         const ghostRenderY = Number.isFinite(ghostGroundPlaneRenderY) ? ghostGroundPlaneRenderY : ghost.y;
         drawPlayerSprite(ctx, ghost.x - cameraX, ghostRenderY, player.width, player.height, ghost.dir, 0, now);
@@ -1240,7 +1248,7 @@ export function useJourneyDraw({
     ctx.restore();
 
     drawCinematicCards(ctx, current);
-  }, [backgroundPackId, drawAncientRouteGround, drawArrivalThresholdDoorwayOccluder, drawArrivalThresholdScene, drawArrivalThresholdTrial, drawAttackArc, drawCinematicCards, drawCollectible, drawCombatEffects, drawConnectedWorldAmbientLife, drawChinaRiverValleyBackground, drawDebugPlatformOverlay, drawDesertEntryGroundLane, drawDesertEntryGroundMotionCues, drawDesertEntryBackground, drawDesertForegroundAtmosphere, drawDesertJourneySceneMasks, drawDesertJourneyScenePanels, drawDiscoveryEntrance, drawDynamicEnvironmentEvent, drawEgyptAmbientLife, drawEnemyAttackTell, drawEnvironmentInteraction, drawForegroundDepthLayer, drawForegroundOccluderProps, drawTempleThresholdHallInterior, drawMummificationChamberInterior, drawForgottenMuralChamberInterior, drawForgottenMuralChamberTransition, drawHazard, drawHiddenRouteHint, drawLinkedEnemySprite, drawLostBridgeRavineDepth, drawLostBridgeRavineForegroundVoid, drawLostBridgeStructure, drawMiniBoss, drawMissingObjectiveMarker, drawOpeningCinematic, drawOpeningPyramidMasonryBack, drawOpeningSphinxEncounter, drawOpeningThresholdScene, drawPlatform, drawPlayerFeedbackOverlays, drawPremiumEgyptianChamberDoor, drawPropPlacementEditorOverlay, drawRouteGate, drawScarabQueenLairOpeningProp, drawScribeLockedChamberInterior, drawSectionParallaxBackground, drawSectionParallaxForeground, drawSectionTransitionBlend, drawSmallEnemySprite, drawStageEntranceFeature, drawStageEntranceForegroundOccluder, drawStoryProp, drawTempleBackdrop, drawTempleThresholdTransition, drawTrapProjectile, drawWorldContinuityLandmark, drawWorldTransitionMarker, getActiveHiddenRoutes, getActiveSecretCollectibles, getCombatMode, getDesertEntryEnemyFloorOffset, getDesertEntryVisualGroundOffsetY, getDoorwayGateStatus, getEditedMiniBoss, getEditedNestParams, getGateGuidance, getGroundPlaneEntityRenderY, getPlayerAttackState, getRenderableCheckpoints, getRenderableHazards, getRenderablePlatforms, getZIndexSortedRenderableStoryProps, getRouteGateDoorwayEntries, getScarabQueenLairPlacement, isRouteRewardAccessible, resolveChamberEntryTrigger, scopedJourneyAssetPacks.isChinaJourney, scopedJourneyAssetPacks.isRomeJourney, drawPlayerSprite, drawFieldNoteLabel]);
+  }, [backgroundPackId, drawAncientRouteGround, drawArrivalThresholdDoorwayOccluder, drawArrivalThresholdScene, drawArrivalThresholdTrial, drawAttackArc, drawCinematicCards, drawCollectible, drawCombatEffects, drawConnectedWorldAmbientLife, drawChinaRiverValleyBackground, drawDebugPlatformOverlay, drawDesertEntryGroundLane, drawDesertEntryGroundMotionCues, drawDesertEntryBackground, drawDesertForegroundAtmosphere, drawDesertJourneySceneMasks, drawDesertJourneyScenePanels, drawDiscoveryEntrance, drawDynamicEnvironmentEvent, drawEgyptAmbientLife, drawEnemyAttackTell, drawEnvironmentInteraction, drawForegroundDepthLayer, drawForegroundOccluderProps, drawTempleThresholdHallInterior, drawMummificationChamberInterior, drawForgottenMuralChamberInterior, drawForgottenMuralChamberTransition, drawHazard, drawHiddenRouteHint, drawLinkedEnemySprite, drawLostBridgeRavineDepth, drawLostBridgeRavineForegroundVoid, drawLostBridgeStructure, drawMiniBoss, drawMissingObjectiveMarker, drawOpeningCinematic, drawOpeningPyramidMasonryBack, drawOpeningSphinxEncounter, drawOpeningThresholdScene, drawPlatform, drawPlayerFeedbackOverlays, drawPremiumEgyptianChamberDoor, drawPropPlacementEditorOverlay, drawRouteGate, drawScarabQueenLairOpeningProp, drawScribeLockedChamberInterior, drawSectionParallaxBackground, drawSectionParallaxForeground, drawSectionTransitionBlend, drawSmallEnemySprite, drawStageEntranceFeature, drawStageEntranceForegroundOccluder, drawStoryProp, drawTempleBackdrop, drawTempleThresholdTransition, drawTrapProjectile, drawWorldContinuityLandmark, drawWorldTransitionMarker, getActiveHiddenRoutes, getActiveSecretCollectibles, getCombatMode, getDesertEntryEnemyFloorOffset, getDesertEntryVisualGroundOffsetY, getDoorwayGateStatus, getEditedMiniBoss, getEditedNestParams, getGateGuidance, getGroundPlaneEntityRenderY, getPlayerGroundPlaneRenderY, getPlayerAttackState, getRenderableCheckpoints, getRenderableHazards, getRenderablePlatforms, getZIndexSortedRenderableStoryProps, getRouteGateDoorwayEntries, getScarabQueenLairPlacement, isRouteRewardAccessible, resolveChamberEntryTrigger, scopedJourneyAssetPacks.isChinaJourney, scopedJourneyAssetPacks.isRomeJourney, drawPlayerSprite, drawFieldNoteLabel]);
 
   return { draw };
 }

@@ -1672,11 +1672,27 @@ export const getPlayerAnimationFrame = (animationState, walkCycleDistance = 0, p
   return 1;
 };
 
-export const updatePlayerAnimation = (current, dt) => {
+export const updatePlayerAnimation = (current, dt, atlas = null) => {
   const animationState = getPlayerAnimationState(current);
   const visualWalkStyle = getPlayerMovementVisualStyle(current.player);
   if (['survey-walk', 'walk', 'run'].includes(animationState)) {
-    current.player.walkCycleDistance += Math.abs(current.player.vx) * dt;
+    const distance = Math.abs(current.player.vx) * Math.max(0, dt);
+    const previousDistance = current.player.walkCycleDistance || 0;
+    current.player.walkCycleDistance = previousDistance + distance;
+    const rowName = animationState === 'survey-walk' ? 'survey_walk' : animationState;
+    const row = atlas?.rows?.find(item => item.name === rowName);
+    const frameCount = row?.frameCount || row?.frames?.length || PLAYER_SPRITE_FRAME_COUNT;
+    const configuredDistance = Number(atlas?.draw?.frameDistance?.[rowName]);
+    const frameDistance = Number.isFinite(configuredDistance) && configuredDistance > 0
+      ? configuredDistance
+      : animationState === 'run' ? 15 : animationState === 'walk' ? 22 : 34;
+    // Preserve the same point in the stride when acceleration changes the row.
+    // Re-dividing total travel by each row's cadence made the legs skip poses.
+    const cycleDistance = frameDistance * frameCount;
+    const previousPhase = Number.isFinite(current.player.walkCyclePhase)
+      ? current.player.walkCyclePhase
+      : (previousDistance / cycleDistance) % 1;
+    current.player.walkCyclePhase = (previousPhase + distance / cycleDistance) % 1;
   }
   current.player.animationState = animationState;
   current.player.visualWalkStyle = visualWalkStyle;
@@ -1951,6 +1967,7 @@ export const makeInitialState = ({ targetCivilisation, permanentUpgradeIds = [],
     animationFrame: 1,
     visualWalkStyle: 'none',
     walkCycleDistance: 0,
+    walkCyclePhase: 0,
     spriteScale: PLAYER_SPRITE_SCALE,
   },
   fieldKit: [],

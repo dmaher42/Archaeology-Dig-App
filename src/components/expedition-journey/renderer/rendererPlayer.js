@@ -1,3 +1,26 @@
+// Each live game canvas owns one native-resolution scratch buffer. Weak keys let
+// it go with the game canvas, and changing animation frames never grows a cache.
+const playerLightingBuffers = new WeakMap();
+
+function getPlayerLightingBuffer(ctx, frameWidth, frameHeight) {
+  let buffer = playerLightingBuffers.get(ctx);
+  if (!buffer) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(frameWidth);
+    canvas.height = Math.ceil(frameHeight);
+    buffer = { canvas, context: canvas.getContext('2d'), gradient: null };
+    playerLightingBuffers.set(ctx, buffer);
+  }
+  const width = Math.ceil(frameWidth);
+  const height = Math.ceil(frameHeight);
+  if (buffer.canvas.width !== width || buffer.canvas.height !== height) {
+    buffer.canvas.width = width;
+    buffer.canvas.height = height;
+    buffer.gradient = null;
+  }
+  return buffer;
+}
+
 export function drawPlayerWeaponFallbackFrame(ctx, attackState, direction, scale = 1) {
   const attacking = attackState === 'swing';
   const reach = attackState === 'windup' ? 11 : attacking ? 32 : attackState === 'recoil' ? 14 : 18;
@@ -464,17 +487,18 @@ export function drawPlayerSpriteFrame(ctx, x, y, w, h, direction, invuln, now, d
   ctx.scale(squashX, squashY);
   if (direction < 0) ctx.scale(-1, 1);
 
-  // Create offscreen canvas for player sprite to apply real-time warm lighting grading
+  // Reuse an offscreen canvas for player sprite to apply real-time warm lighting grading
   // without blending with the main canvas's background pixels (which creates a box).
-  const tempCanvas = document.createElement('canvas');
   // Keep the lighting buffer at the atlas frame's native resolution. Building
   // it at the smaller world-space draw size and then scaling it again with the
   // high-DPI game canvas softens Asha's face, armour and cloth detail.
-  tempCanvas.width = Math.ceil(frameWidth);
-  tempCanvas.height = Math.ceil(frameHeight);
-  const tempCtx = tempCanvas.getContext('2d');
+  const lightingBuffer = getPlayerLightingBuffer(ctx, frameWidth, frameHeight);
+  const { canvas: tempCanvas, context: tempCtx } = lightingBuffer;
 
   if (tempCtx) {
+    tempCtx.save();
+    // A new pose can expose transparent pixels occupied by the previous pose.
+    tempCtx.clearRect(0, 0, tempCanvas.width, tempCanvas.height);
     tempCtx.imageSmoothingEnabled = true;
     if (heroAtlas?.draw?.imageSmoothingQuality) {
       tempCtx.imageSmoothingQuality = heroAtlas.draw.imageSmoothingQuality;
@@ -492,16 +516,24 @@ export function drawPlayerSpriteFrame(ctx, x, y, w, h, direction, invuln, now, d
     );
 
     // Apply real-time warm lighting grading (source-atop overlay of a sunset gradient)
-    tempCtx.save();
     tempCtx.globalCompositeOperation = 'source-atop';
-    const overlayGrad = tempCtx.createLinearGradient(0, 0, frameWidth, frameHeight);
     const warmLightStrength = Number.isFinite(heroAtlas?.draw?.warmLightStrength)
       ? heroAtlas.draw.warmLightStrength
       : 1;
-    overlayGrad.addColorStop(0, `rgba(254, 215, 170, ${0.28 * warmLightStrength})`); // warm golden highlights
-    overlayGrad.addColorStop(0.5, `rgba(251, 146, 60, ${0.12 * warmLightStrength})`); // soft orange midtones
-    overlayGrad.addColorStop(1, `rgba(124, 45, 18, ${0.22 * warmLightStrength})`); // deep earthy shadow tones
-    tempCtx.fillStyle = overlayGrad;
+    if (!lightingBuffer.gradient
+      || lightingBuffer.gradientWidth !== frameWidth
+      || lightingBuffer.gradientHeight !== frameHeight
+      || lightingBuffer.warmLightStrength !== warmLightStrength) {
+      const overlayGrad = tempCtx.createLinearGradient(0, 0, frameWidth, frameHeight);
+      overlayGrad.addColorStop(0, `rgba(254, 215, 170, ${0.28 * warmLightStrength})`); // warm golden highlights
+      overlayGrad.addColorStop(0.5, `rgba(251, 146, 60, ${0.12 * warmLightStrength})`); // soft orange midtones
+      overlayGrad.addColorStop(1, `rgba(124, 45, 18, ${0.22 * warmLightStrength})`); // deep earthy shadow tones
+      lightingBuffer.gradient = overlayGrad;
+      lightingBuffer.gradientWidth = frameWidth;
+      lightingBuffer.gradientHeight = frameHeight;
+      lightingBuffer.warmLightStrength = warmLightStrength;
+    }
+    tempCtx.fillStyle = lightingBuffer.gradient;
     tempCtx.fillRect(0, 0, frameWidth, frameHeight);
     tempCtx.restore();
 

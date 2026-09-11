@@ -8,6 +8,8 @@ import {
   PLAYER_HERO_FALLBACK_SPRITE_VERSION,
   PLAYER_HERO_PREVIOUS_SPRITE_ATLAS_JSON,
   PLAYER_HERO_PREVIOUS_SPRITE_VERSION,
+  PLAYER_HERO_PRE_RUN_SPRITE_ATLAS_JSON,
+  PLAYER_HERO_PRE_RUN_SPRITE_VERSION,
   PLAYER_HERO_SPRITE_ATLAS_JSON,
   PLAYER_HERO_SPRITE_VERSION,
   PLAYER_LEGACY_SPRITE_SRC,
@@ -82,9 +84,9 @@ export const PLAYER_CHARACTER_PRESETS = [
     characterId: 'asha-reference-warrior',
     atlasPath: PLAYER_HERO_SPRITE_ATLAS_JSON,
     version: PLAYER_HERO_SPRITE_VERSION,
-    fallbackAtlasPath: 'assets/expedition/player/asha-final-production-spritesheet.json',
-    fallbackAtlasVersion: 'asha-master-reference-motion-2026-05-23',
-    fallbackCharacterId: 'asha-final-production',
+    fallbackAtlasPath: PLAYER_HERO_PRE_RUN_SPRITE_ATLAS_JSON,
+    fallbackAtlasVersion: PLAYER_HERO_PRE_RUN_SPRITE_VERSION,
+    fallbackCharacterId: 'asha-reference-warrior',
     fallbackSrc: PLAYER_LEGACY_SPRITE_SRC,
   },
   {
@@ -226,9 +228,9 @@ export const getPlayerHeroSpriteConfig = ({ targetCivilisation, backgroundPackId
     characterId: 'asha-reference-warrior',
     atlasPath: PLAYER_HERO_SPRITE_ATLAS_JSON,
     version: PLAYER_HERO_SPRITE_VERSION,
-    fallbackAtlasPath: 'assets/expedition/player/asha-final-production-spritesheet.json',
-    fallbackAtlasVersion: 'asha-master-reference-motion-2026-05-23',
-    fallbackCharacterId: 'asha-final-production',
+    fallbackAtlasPath: PLAYER_HERO_PRE_RUN_SPRITE_ATLAS_JSON,
+    fallbackAtlasVersion: PLAYER_HERO_PRE_RUN_SPRITE_VERSION,
+    fallbackCharacterId: 'asha-reference-warrior',
     fallbackSrc: PLAYER_LEGACY_SPRITE_SRC,
   };
 };
@@ -311,7 +313,9 @@ export const getHeroSpriteFrameKey = (current, atlas, now) => {
     if (fixedFrame) return fixedFrame;
     const frame = rowName === 'idle'
       ? Math.floor(now / 150) % frameCount
-      : Math.floor(walkCycleDistance / getHeroSpriteFrameDistance(atlas, rowName)) % frameCount;
+      : Number.isFinite(current.player.walkCyclePhase)
+        ? Math.floor(current.player.walkCyclePhase * frameCount) % frameCount
+        : Math.floor(walkCycleDistance / getHeroSpriteFrameDistance(atlas, rowName)) % frameCount;
     return row.frames?.[frame] || null;
   }
   const frame = Math.min(frameCount - 1, current.player.animationFrame ?? 0);

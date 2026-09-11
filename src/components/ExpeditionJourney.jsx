@@ -2,13 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createJourneyFramePublication } from './expedition-journey/journeyFramePublication.js';
 import { createJourneyPlacementCache } from './expedition-journey/journeyPlacementCache.js';
 import { ensureMuralEncounter, resetMuralEncounter } from './expedition-journey/journeyMuralEncounter.js';
-import { getGroundedEnemyFloorOffset } from './expedition-journey/journeyUtils.js';
+import { getGroundedEnemyFloorOffset, getPlatformSurfaceYAtX } from './expedition-journey/journeyUtils.js';
+import { isPlayerGroundingPoseCurrent, resolvePlayerVisualGrounding } from './expedition-journey/journeyPlayerGrounding.js';
 
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
   DESERT_ENTRY_EXTERIOR_SPAWN_X,
   GROUND_Y,
+  GRAVITY,
   WORLD_WIDTH,
   FIELD_RESCUE_MESSAGE,
   FIELD_RESCUE_STAMINA_REASON,
@@ -3882,6 +3884,39 @@ export default function ExpeditionJourney({
     return entity.y + getDesertEntryVisualGroundOffsetY(entity.x + width / 2, entity.y + height, current);
   }, [getDesertEntryVisualGroundOffsetY]);
 
+  const resolveCurrentPlayerGrounding = useCallback((current, previousPlayer = current.player, platforms, dt) => (
+    resolvePlayerVisualGrounding({
+      player: current.player,
+      previousPlayer,
+      platforms: platforms || [...getRenderablePlatforms(current), ...getRenderableTrapPlatforms(current)],
+      getSurfaceY: getPlatformSurfaceYAtX,
+      getGroundOffset: (worldX, footY) => getDesertEntryVisualGroundOffsetY(worldX, footY, current),
+      enabled: scopedJourneyAssetPacks.isEgyptJourney && !current.arrivalThresholdActive
+        && !isInteriorChamberScene(current) && getSectionForX(current.player.x).id === 'desert-entry',
+      sceneId: getJourneySceneId(current),
+      gravity: GRAVITY,
+      dt,
+    })
+  ), [getDesertEntryVisualGroundOffsetY, getRenderablePlatforms, getRenderableTrapPlatforms, scopedJourneyAssetPacks.isEgyptJourney]);
+
+  const updatePlayerVisualGrounding = useCallback((current, previousPlayer, platforms, dt) => {
+    current.player.visualGrounding = resolveCurrentPlayerGrounding(current, previousPlayer, platforms, dt);
+  }, [resolveCurrentPlayerGrounding]);
+
+  const getPlayerGroundPlaneRenderY = useCallback((entity, current = stateRef.current) => {
+    if (!entity || !Number.isFinite(entity.y)) return Number.NaN;
+    if (!scopedJourneyAssetPacks.isEgyptJourney || current.arrivalThresholdActive || isInteriorChamberScene(current)
+      || getSectionForX(current.player.x).id !== 'desert-entry') return entity.y;
+    const player = current.player;
+    const stored = player.visualGrounding;
+    const grounding = isPlayerGroundingPoseCurrent(player) && stored.sceneId === getJourneySceneId(current)
+      && !current.arrivalThresholdActive && !isInteriorChamberScene(current)
+      ? stored
+      : resolveCurrentPlayerGrounding(current);
+    const offset = Number.isFinite(entity.visualGroundOffset) ? entity.visualGroundOffset : grounding.offset;
+    return entity.y + offset;
+  }, [resolveCurrentPlayerGrounding, scopedJourneyAssetPacks.isEgyptJourney]);
+
   // Use the same edited floor Asha stands on, including the opening track at
   // y=608. Enemy source positions still use the older floor around y=595.
   const getDesertEntryEnemyFloorOffset = useCallback((entity, current = stateRef.current) => {
@@ -4333,6 +4368,7 @@ export default function ExpeditionJourney({
     getGateGuidance,
     getGroundPlaneEntityRenderY,
     getJourneySceneId,
+    getPlayerGroundPlaneRenderY,
     getPlayerAttackState,
     getRenderableCheckpoints,
     getRenderableHazards,
@@ -4953,6 +4989,7 @@ export default function ExpeditionJourney({
     triggerJourneyRescue,
     updateArrivalThresholdTrial,
     updateHostileStepMultiplier,
+    updatePlayerVisualGrounding,
     wasGroundedRef,
   });
 
