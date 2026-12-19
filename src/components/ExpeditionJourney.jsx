@@ -253,6 +253,7 @@ import {
   drawDesertBackgroundLayer,
   EGYPT_JOURNEY_BACKGROUND_SECTION_IDS,
   getSectionBackgroundAssets,
+  isDesertSmoothDrawingEnabled,
   loadDesertBackgroundAssetPack,
 } from './expedition-journey/journeyBackgroundAssets';
 
@@ -4993,10 +4994,20 @@ export default function ExpeditionJourney({
     wasGroundedRef,
   });
 
-  const step = useCallback((ms, { publishImmediately = true } = {}) => placementCacheRef.current.run(() => {
-    const dt = Math.min(ms / 1000, 0.05);
+  const step = useCallback((ms, { publishImmediately = true, allowCatchUp = false } = {}) => placementCacheRef.current.run(() => {
     const hadGuardianChallenge = Boolean(stateRef.current.activeGuardianChallenge);
-    update(dt);
+    // Each simulation step is capped at 50 ms so physics stays stable. On a slow frame the
+    // live game loop may run up to three of those steps before drawing once, so the game
+    // keeps real speed down to about 7 fps instead of slipping into slow motion below 20 fps.
+    // Test hooks (advanceTime) keep the single capped step.
+    const maxStepSeconds = 0.05;
+    const totalSeconds = allowCatchUp ? Math.min(ms / 1000, maxStepSeconds * 3) : Math.min(ms / 1000, maxStepSeconds);
+    let remainingSeconds = totalSeconds;
+    do {
+      const dt = Math.min(remainingSeconds, maxStepSeconds);
+      update(dt);
+      remainingSeconds -= dt;
+    } while (remainingSeconds > 0.0005);
     draw();
     if (framePublicationRef.current.shouldPublish(stateRef.current, ms, publishImmediately)) {
       onSnapshotChange?.(createJourneySnapshot());
@@ -5894,7 +5905,7 @@ export default function ExpeditionJourney({
     const frame = (t) => {
       if (!lastFrameRef.current) lastFrameRef.current = t;
       if (!document.hidden && !paused) {
-        step(t - lastFrameRef.current, { publishImmediately: false });
+        step(t - lastFrameRef.current, { publishImmediately: false, allowCatchUp: isDesertSmoothDrawingEnabled() });
       }
       lastFrameRef.current = t;
       animationRef.current = requestAnimationFrame(frame);

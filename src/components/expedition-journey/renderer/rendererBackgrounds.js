@@ -1,4 +1,5 @@
 import { DESERT_LAYER_TUNING, DESERT_LAYER_TUNING_DEFAULTS } from '../desertLayerTuning.js';
+import { resolveDesertLayerSource } from '../journeyBackgroundAssets.js';
 
 const ruinedTempleMaskWarnings = new Set();
 
@@ -475,10 +476,12 @@ function drawSinglePanoramaLayer(ctx, assets, key, dest, options = {}) {
     parallax = 0,
     alpha = 1,
     alignY = 0.5,
-    filter = null,
-    grade = null,
+    filter: requestedFilter = null,
+    grade: requestedGrade = null,
   } = options;
-  const { region, image } = layer;
+  const { region, image, filter, grade } = resolveDesertLayerSource(
+    layer.image, layer.region, requestedFilter, requestedGrade,
+  );
   if (!canvasWidth || dest.height <= 0) return false;
 
   const sourceRatio = region.w / region.h;
@@ -516,10 +519,12 @@ function drawSingleGroundLayer(ctx, assets, key, dest, options = {}) {
     cameraX = 0,
     parallax = 1,
     alpha = 1,
-    filter = null,
-    grade = null,
+    filter: requestedFilter = null,
+    grade: requestedGrade = null,
   } = options;
-  const { region, image } = layer;
+  const { region, image, filter, grade } = resolveDesertLayerSource(
+    layer.image, layer.region, requestedFilter, requestedGrade,
+  );
   if (!canvasWidth) return false;
 
   const sourceRatio = region.w / region.h;
@@ -558,11 +563,13 @@ function drawDesertEntryGroundLayer(ctx, assets, key, dest, options = {}) {
     cameraX = 0,
     parallax = 1,
     alpha = 1,
-    filter = null,
+    filter: requestedFilter = null,
     minTileWidth = 0,
-    grade = null,
+    grade: requestedGrade = null,
   } = options;
-  const { region, image } = layer;
+  const { region, image, filter, grade } = resolveDesertLayerSource(
+    layer.image, layer.region, requestedFilter, requestedGrade,
+  );
   const { y, height } = dest;
   if (!canvasWidth || height <= 0) return false;
 
@@ -854,12 +861,18 @@ function drawDesertEntryRitualTempleNearLane(ctx, section, cameraX, assets, canv
   const ritualX = (ritualWorldX - cameraX) * cfg.parallax + canvasWidth / 2 - ritualWidth / 2;
   if (ritualX <= -ritualWidth || ritualX >= canvasWidth + ritualWidth) return false;
 
+  const ritualSource = resolveDesertLayerSource(
+    ritualImage,
+    ritualRegion,
+    getDesertLayerFilter(DESERT_LAYER_TUNING_DEFAULTS.ritualPyramid, { sepia: 5 }),
+    null,
+  );
   ctx.save();
   ctx.globalAlpha = cfg.alpha;
-  ctx.filter = getDesertLayerFilter(DESERT_LAYER_TUNING_DEFAULTS.ritualPyramid, { sepia: 5 });
+  if (ritualSource.filter) ctx.filter = ritualSource.filter;
   ctx.drawImage(
-    ritualImage,
-    ritualRegion.x, ritualRegion.y, ritualRegion.w, ritualRegion.h,
+    ritualSource.image,
+    ritualSource.region.x, ritualSource.region.y, ritualSource.region.w, ritualSource.region.h,
     Math.round(ritualX), Math.round(cfg.baseY - cfg.height), Math.round(ritualWidth), cfg.height,
   );
   ctx.restore();
@@ -980,19 +993,20 @@ function drawDesertEntryPlacedFoundationLayer(ctx, section, cameraX, assets, can
   const accentX = (accentWorldX - cameraX) * (cfg.parallax ?? 0.45) + canvasWidth / 2 - accentWidth / 2;
   if (accentX <= -accentWidth || accentX >= canvasWidth + accentWidth) return false;
 
-  const layerCanvas = hasDesertLayerToneGrade(cfg) ? createDesertLayerGradeCanvas(canvasWidth, ctx.canvas?.height || 720) : null;
+  const accentSource = resolveDesertLayerSource(accentImage, accentRegion, getDesertLayerFilter(cfg, { sepia: 4 }), cfg);
+  const layerCanvas = hasDesertLayerToneGrade(accentSource.grade) ? createDesertLayerGradeCanvas(canvasWidth, ctx.canvas?.height || 720) : null;
   const targetCtx = layerCanvas?.getContext?.('2d') || ctx;
   targetCtx.save();
   targetCtx.globalAlpha = cfg.alpha;
-  targetCtx.filter = getDesertLayerFilter(cfg, { sepia: 4 });
+  if (accentSource.filter) targetCtx.filter = accentSource.filter;
   targetCtx.drawImage(
-    accentImage,
-    accentRegion.x, accentRegion.y, accentRegion.w, accentRegion.h,
+    accentSource.image,
+    accentSource.region.x, accentSource.region.y, accentSource.region.w, accentSource.region.h,
     Math.round(accentX), Math.round(cfg.y), Math.round(accentWidth), Math.round(cfg.height),
   );
   targetCtx.restore();
   if (layerCanvas) {
-    applyDesertLayerToneGrade(targetCtx, layerCanvas.width, layerCanvas.height, cfg);
+    applyDesertLayerToneGrade(targetCtx, layerCanvas.width, layerCanvas.height, accentSource.grade);
     ctx.drawImage(layerCanvas, 0, 0);
   }
   return true;
@@ -1117,12 +1131,18 @@ export function drawDesertEntryBackgroundFrame(ctx, section, cameraX, deps) {
       const pyrWorldX = section.start + sectionWidth * PYR_SECTION_FRACTION;
       const pyrWidth = PYR_HEIGHT * (pyrRegion.w / pyrRegion.h);
       const pyrX = (pyrWorldX - cameraX) * PYR_PARALLAX + CANVAS_WIDTH / 2 - pyrWidth / 2;
+      const pyrSource = resolveDesertLayerSource(
+        pyrImage,
+        pyrRegion,
+        'sepia(5%) saturate(112%) brightness(100%) contrast(112%)',
+        null,
+      );
       ctx.save();
       ctx.globalAlpha = T.farPyramids.alpha ?? 1;
-      ctx.filter = 'sepia(5%) saturate(112%) brightness(100%) contrast(112%)';
+      if (pyrSource.filter) ctx.filter = pyrSource.filter;
       ctx.drawImage(
-        pyrImage,
-        pyrRegion.x, pyrRegion.y, pyrRegion.w, pyrRegion.h,
+        pyrSource.image,
+        pyrSource.region.x, pyrSource.region.y, pyrSource.region.w, pyrSource.region.h,
         Math.round(pyrX), PYR_BASE_Y - PYR_HEIGHT, Math.round(pyrWidth), PYR_HEIGHT,
       );
       ctx.restore();
@@ -1178,19 +1198,25 @@ export function drawDesertEntryBackgroundFrame(ctx, section, cameraX, deps) {
       // Tunable grade so the Sphinx sits in the weathered scene instead of reading as
       // bright polished gold (desertSphinx.brightness / .saturate, live in Layers panel).
       const sphinxAlpha = Math.max(0, Math.min(1, T.desertSphinx.alpha ?? 1));
-      const layerCanvas = hasDesertLayerToneGrade(T.desertSphinx) ? createDesertLayerGradeCanvas(CANVAS_WIDTH, ctx.canvas?.height || CANVAS_HEIGHT) : null;
+      const sphinxSource = resolveDesertLayerSource(
+        sphinxImage,
+        sphinxRegion,
+        getDesertLayerFilter(T.desertSphinx, { sepia: 5, contrast: 1.04 }),
+        T.desertSphinx,
+      );
+      const layerCanvas = hasDesertLayerToneGrade(sphinxSource.grade) ? createDesertLayerGradeCanvas(CANVAS_WIDTH, ctx.canvas?.height || CANVAS_HEIGHT) : null;
       const targetCtx = layerCanvas?.getContext?.('2d') || ctx;
       targetCtx.save();
       targetCtx.globalAlpha = sphinxAlpha;
-      targetCtx.filter = getDesertLayerFilter(T.desertSphinx, { sepia: 5, contrast: 1.04 });
+      if (sphinxSource.filter) targetCtx.filter = sphinxSource.filter;
       targetCtx.drawImage(
-        sphinxImage,
-        sphinxRegion.x, sphinxRegion.y, sphinxRegion.w, sphinxRegion.h,
+        sphinxSource.image,
+        sphinxSource.region.x, sphinxSource.region.y, sphinxSource.region.w, sphinxSource.region.h,
         Math.round(sphinxX), SPHINX_BASE_Y - SPHINX_HEIGHT, Math.round(sphinxWidth), SPHINX_HEIGHT,
       );
       targetCtx.restore();
       if (layerCanvas) {
-        applyDesertLayerToneGrade(targetCtx, layerCanvas.width, layerCanvas.height, T.desertSphinx);
+        applyDesertLayerToneGrade(targetCtx, layerCanvas.width, layerCanvas.height, sphinxSource.grade);
         ctx.drawImage(layerCanvas, 0, 0);
       }
     }

@@ -330,26 +330,114 @@ export const applyLayerToneGrade = (ctx, width, height, grade = {}) => {
   }
 };
 
+// Smooth drawing: the desert layers each carry a colour filter (sepia/saturate/contrast)
+// and sometimes a tone grade. Re-running those on full-screen layers every frame is costly,
+// so each layer is "baked" once into a cached copy with the same filter and grade applied,
+// and later frames just draw that copy. Both steps are per-pixel colour changes, so the
+// result matches the old per-frame path. Turn it off with ?smoothDraw=off in the address,
+// or localStorage.setItem('ashaSmoothDrawing', 'off'), to compare against the old path.
+const DESERT_LAYER_BAKE_LIMIT_PER_IMAGE = 4;
+const bakedDesertLayerCache = new WeakMap();
+let desertSmoothDrawingEnabled = null;
+
+export const isDesertSmoothDrawingEnabled = () => {
+  if (desertSmoothDrawingEnabled !== null) return desertSmoothDrawingEnabled;
+  let enabled = true;
+  try {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location?.search || '').get('smoothDraw');
+      const stored = window.localStorage?.getItem?.('ashaSmoothDrawing');
+      if (param === 'off' || param === '0' || (param === null && stored === 'off')) enabled = false;
+    }
+  } catch {
+    enabled = true;
+  }
+  desertSmoothDrawingEnabled = enabled;
+  return enabled;
+};
+
+const isBakeableImage = (image) => {
+  if (!image || typeof image !== 'object') return false;
+  if (typeof HTMLImageElement !== 'undefined' && image instanceof HTMLImageElement) {
+    return image.complete && image.naturalWidth > 0;
+  }
+  return Number(image.width) > 0 && Number(image.height) > 0;
+};
+
+const getDesertLayerBakeKey = (region, filter, grade) => {
+  const safeGrade = grade || {};
+  return [
+    region.x, region.y, region.w, region.h,
+    filter || 'none',
+    safeGrade.shadowLift ?? 0,
+    safeGrade.highlightClamp ?? 1,
+    safeGrade.dustHaze ?? 0,
+  ].join('|');
+};
+
+const getBakedDesertLayer = (image, region, filter, grade) => {
+  const graded = hasLayerToneGrade(grade);
+  if ((!filter || filter === 'none') && !graded) return null;
+  if (!region || !isDesertSmoothDrawingEnabled() || !isBakeableImage(image)) return null;
+  let entries = bakedDesertLayerCache.get(image);
+  if (!entries) {
+    entries = new Map();
+    bakedDesertLayerCache.set(image, entries);
+  }
+  const key = getDesertLayerBakeKey(region, filter, grade);
+  const cached = entries.get(key);
+  if (cached) return cached;
+
+  const width = Math.max(1, Math.round(region.w));
+  const height = Math.max(1, Math.round(region.h));
+  const canvas = createLayerGradeCanvas(width, height);
+  const bakeCtx = canvas?.getContext?.('2d');
+  if (!bakeCtx) return null;
+  if (filter && filter !== 'none') bakeCtx.filter = filter;
+  bakeCtx.drawImage(image, region.x, region.y, region.w, region.h, 0, 0, width, height);
+  bakeCtx.filter = 'none';
+  if (graded) applyLayerToneGrade(bakeCtx, width, height, grade);
+
+  const baked = { image: canvas, region: { x: 0, y: 0, w: width, h: height } };
+  // The layer tuning panel can change filter values live; keep only a few recent bakes per image.
+  while (entries.size >= DESERT_LAYER_BAKE_LIMIT_PER_IMAGE) {
+    entries.delete(entries.keys().next().value);
+  }
+  entries.set(key, baked);
+  return baked;
+};
+
+// Returns what to draw for a layer: the baked copy with no filter or grade left to apply,
+// or the original image with its filter and grade when smooth drawing is off or unavailable.
+export const resolveDesertLayerSource = (image, region, filter, grade) => {
+  const baked = getBakedDesertLayer(image, region, filter, grade);
+  if (baked) return { image: baked.image, region: baked.region, filter: null, grade: null, baked: true };
+  return { image, region, filter, grade, baked: false };
+};
+
 export const drawDesertBackgroundLayer = (ctx, assets, key, dest, options = {}) => {
   if (!assets?.loaded) return false;
-  const region = getRegion(assets, key);
-  if (!region) return false;
-  const image = region.image ? assets.images?.[region.image] : assets.image;
-  if (!image) return false;
+  const sourceRegion = getRegion(assets, key);
+  if (!sourceRegion) return false;
+  const sourceImage = sourceRegion.image ? assets.images?.[sourceRegion.image] : assets.image;
+  if (!sourceImage) return false;
 
   const {
     canvasWidth,
     cameraX = 0,
     parallax = 0,
     alpha = 1,
-    filter = null,
+    filter: requestedFilter = null,
     compositeOperation = null,
-    grade = null,
+    grade: requestedGrade = null,
   } = options;
   const { y, height } = dest;
+  const { image, region: drawRegion, filter, grade } = resolveDesertLayerSource(
+    sourceImage, sourceRegion, requestedFilter, requestedGrade,
+  );
   if (!canvasWidth || height <= 0) return false;
 
-  const sourceRatio = region.w / region.h;
+  const sourceRatio = drawRegion.w / drawRegion.h;
   const drawHeight = height;
   const drawWidth = Math.max(canvasWidth + 2, drawHeight * sourceRatio);
   const scroll = ((cameraX * parallax) % drawWidth + drawWidth) % drawWidth;
@@ -364,7 +452,7 @@ export const drawDesertBackgroundLayer = (ctx, assets, key, dest, options = {}) 
   if (!layerCanvas && compositeOperation) targetCtx.globalCompositeOperation = compositeOperation;
   while (x > 0) x -= drawWidth - 1;
   for (; x < canvasWidth; x += drawWidth - 1) {
-    targetCtx.drawImage(image, region.x, region.y, region.w, region.h, x, y, drawWidth + 1, drawHeight);
+    targetCtx.drawImage(image, drawRegion.x, drawRegion.y, drawRegion.w, drawRegion.h, x, y, drawWidth + 1, drawHeight);
   }
   targetCtx.restore();
 
