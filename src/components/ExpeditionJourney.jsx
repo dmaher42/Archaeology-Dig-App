@@ -256,6 +256,7 @@ import {
   isDesertSmoothDrawingEnabled,
   loadDesertBackgroundAssetPack,
 } from './expedition-journey/journeyBackgroundAssets';
+import { createJourneyFpsMeter } from './expedition-journey/journeyFpsMeter';
 
 import {
   DESERT_JOURNEY_BACKGROUND_SYSTEM_VERSION,
@@ -5902,10 +5903,13 @@ export default function ExpeditionJourney({
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     
+    const smoothDrawingEnabled = isDesertSmoothDrawingEnabled();
+    const fpsMeter = createJourneyFpsMeter({ smoothDrawingEnabled });
     const frame = (t) => {
       if (!lastFrameRef.current) lastFrameRef.current = t;
       if (!document.hidden && !paused) {
-        step(t - lastFrameRef.current, { publishImmediately: false, allowCatchUp: isDesertSmoothDrawingEnabled() });
+        step(t - lastFrameRef.current, { publishImmediately: false, allowCatchUp: smoothDrawingEnabled });
+        fpsMeter.tick(t);
       }
       lastFrameRef.current = t;
       animationRef.current = requestAnimationFrame(frame);
@@ -5916,6 +5920,7 @@ export default function ExpeditionJourney({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       cancelAnimationFrame(animationRef.current);
+      fpsMeter.dispose();
     };
   }, [audioControls, briefingOpen, paused, queueAttack, queueDodge, step]);
 
