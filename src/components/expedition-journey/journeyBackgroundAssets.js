@@ -356,6 +356,18 @@ export const isDesertSmoothDrawingEnabled = () => {
   return enabled;
 };
 
+// Playtest switches for comparing frame rates on real machines, for example ?houses=off.
+// They only hide a layer while that word is in the address; normal play is unchanged.
+export const isDesertPlaytestLayerHidden = (name) => {
+  if (typeof window === 'undefined' || !name) return false;
+  try {
+    const value = new URLSearchParams(window.location?.search || '').get(name);
+    return value === 'off' || value === '0';
+  } catch {
+    return false;
+  }
+};
+
 const isBakeableImage = (image) => {
   if (!image || typeof image !== 'object') return false;
   if (typeof HTMLImageElement !== 'undefined' && image instanceof HTMLImageElement) {

@@ -1,5 +1,5 @@
 import { DESERT_LAYER_TUNING, DESERT_LAYER_TUNING_DEFAULTS } from '../desertLayerTuning.js';
-import { resolveDesertLayerSource } from '../journeyBackgroundAssets.js';
+import { isDesertPlaytestLayerHidden, resolveDesertLayerSource } from '../journeyBackgroundAssets.js';
 
 const ruinedTempleMaskWarnings = new Set();
 
@@ -1092,17 +1092,21 @@ export function drawDesertEntryBackgroundFrame(ctx, section, cameraX, deps) {
       alignY: 0.5,
     });
 
-    drawSinglePanoramaLayer(ctx, assets, 'midNecropolisRuins', {
-      y: assets.atlas?.candidateMidLayerDrawY ?? 240,
-      height: assets.atlas?.candidateMidLayerHeight ?? 345,
-    }, {
-      ...layerOptions,
-      parallax: T.midNecropolisRuins.parallax,
-      alpha: T.midNecropolisRuins.alpha,
-      alignY: 0.5,
-      filter: getDesertLayerFilter(T.midNecropolisRuins, { brightness: 1.03, saturate: 1.26, contrast: 1.22, sepia: 3, hue: 0 }),
-      grade: T.midNecropolisRuins,
-    });
+    // Playtest switch: ?houses=off hides the necropolis ruins strip (the rock-cut doorways
+    // behind the Sphinx) so its drawing cost can be compared on real hardware.
+    if (!isDesertPlaytestLayerHidden('houses')) {
+      drawSinglePanoramaLayer(ctx, assets, 'midNecropolisRuins', {
+        y: assets.atlas?.candidateMidLayerDrawY ?? 240,
+        height: assets.atlas?.candidateMidLayerHeight ?? 345,
+      }, {
+        ...layerOptions,
+        parallax: T.midNecropolisRuins.parallax,
+        alpha: T.midNecropolisRuins.alpha,
+        alignY: 0.5,
+        filter: getDesertLayerFilter(T.midNecropolisRuins, { brightness: 1.03, saturate: 1.26, contrast: 1.22, sepia: 3, hue: 0 }),
+        grade: T.midNecropolisRuins,
+      });
+    }
   } else {
     // Cliffs drawn first as the far backdrop (slowest, tiled). Height is
     // base-anchored to the canvas bottom so raising it lifts the peaks while the
@@ -1147,13 +1151,17 @@ export function drawDesertEntryBackgroundFrame(ctx, section, cameraX, deps) {
       );
       ctx.restore();
     }
-    drawDesertBackgroundLayer(ctx, assets, 'midNecropolisRuins', { y: T.midNecropolisRuins.baseY - T.midNecropolisRuins.height, height: T.midNecropolisRuins.height }, {
-      ...layerOptions,
-      parallax: T.midNecropolisRuins.parallax,
-      alpha: T.midNecropolisRuins.alpha,
-      filter: getDesertLayerFilter(T.midNecropolisRuins, { brightness: 1.03, saturate: 1.26, contrast: 1.22, sepia: 3, hue: 0 }),
-      grade: T.midNecropolisRuins,
-    });
+    // Playtest switch: ?houses=off hides the necropolis ruins strip (the rock-cut doorways
+    // behind the Sphinx) so its drawing cost can be compared on real hardware.
+    if (!isDesertPlaytestLayerHidden('houses')) {
+      drawDesertBackgroundLayer(ctx, assets, 'midNecropolisRuins', { y: T.midNecropolisRuins.baseY - T.midNecropolisRuins.height, height: T.midNecropolisRuins.height }, {
+        ...layerOptions,
+        parallax: T.midNecropolisRuins.parallax,
+        alpha: T.midNecropolisRuins.alpha,
+        filter: getDesertLayerFilter(T.midNecropolisRuins, { brightness: 1.03, saturate: 1.26, contrast: 1.22, sepia: 3, hue: 0 }),
+        grade: T.midNecropolisRuins,
+      });
+    }
   }
 
   if (assets.atlas?.regions?.dustHaze && T.dustHaze?.alpha > 0.01) {

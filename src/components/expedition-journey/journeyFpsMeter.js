@@ -29,7 +29,9 @@ export function createJourneyFpsMeter({ smoothDrawingEnabled = true, sampleMs = 
     pointerEvents: 'none',
     whiteSpace: 'pre',
   });
-  const modeLine = `Smooth drawing: ${smoothDrawingEnabled ? 'on' : 'off'}`;
+  const housesValue = new URLSearchParams(window.location?.search || '').get('houses');
+  const housesHidden = housesValue === 'off' || housesValue === '0';
+  const modeLine = `Smooth drawing: ${smoothDrawingEnabled ? 'on' : 'off'}${housesHidden ? '\nHouses behind the Sphinx: hidden' : ''}`;
   label.textContent = `FPS: measuring...\n${modeLine}`;
   document.body.appendChild(label);
 
