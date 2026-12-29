@@ -367,12 +367,12 @@ test('Desert Entry arrival gateway uses the keyed scarab-pylon cutout', () => {
     'assets/expedition/environment/egypt-atmosphere/props/desert-entry/duat-breach-scarab-pylon-2026-07-04.png',
   );
   assert.equal(gateway.width, 278);
-  assert.equal(gateway.height, 138);
-  assert.equal(gateway.scale, 3.3);
+  assert.equal(gateway.height, 154);
+  assert.equal(gateway.scale, 3.85);
   assert.equal(gateway.rotation, 0);
-  assert.equal(gateway.brightness, 1);
-  assert.equal(gateway.paintColor, '#d8b98a');
-  assert.equal(gateway.paintStrength, 0.1);
+  assert.equal(gateway.brightness, 1.25);
+  assert.equal(gateway.paintColor, '#805326');
+  assert.equal(gateway.paintStrength, 0.35);
   assert.ok(existsSync(`public/${gateway.assetPath}`), 'the keyed scarab-pylon PNG should exist at the runtime path');
   assert.deepEqual(readPngInfo(gateway.assetPath), { width: 1534, height: 763, colorType: 6 });
 });
