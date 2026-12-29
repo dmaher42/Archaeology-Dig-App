@@ -183,6 +183,7 @@ import {
   getPlayerBodyHitbox,
   getPlatformSurfaceYAtX,
   getSectionForX,
+  hasLeftJourneyChamberDoorway,
   isLandingOnPlatform,
   isMummificationChamberComplete,
   isReusableJourneyTrap,
@@ -675,6 +676,7 @@ export function useJourneySimulation({
           };
           current.cinematicTimer = 3.2;
         } else {
+          current.exitedChamberSceneId = transition.fromSceneId || null;
           const returnPoint = current.sceneReturn || FORGOTTEN_MURAL_CHAMBER_RETURN_FALLBACK;
           player.x = (returnPoint.x ?? FORGOTTEN_MURAL_CHAMBER_RETURN_FALLBACK.x) - player.width / 2;
           player.y = (returnPoint.y ?? FORGOTTEN_MURAL_CHAMBER_RETURN_FALLBACK.y) - player.height;
@@ -2052,7 +2054,16 @@ export function useJourneySimulation({
       current.templeThresholdHallActive = isTempleThresholdHallScene(current);
     }
 
+    if (current.exitedChamberSceneId && currentSceneId === JOURNEY_SCENE_IDS.EXTERIOR) {
+      const exitedDoorTrigger = {
+        [JOURNEY_SCENE_IDS.MUMMIFICATION_CHAMBER]: mummificationEntryTrigger,
+        [JOURNEY_SCENE_IDS.FORGOTTEN_MURAL_CHAMBER]: forgottenMuralEntryTrigger,
+      }[current.exitedChamberSceneId];
+      if (hasLeftJourneyChamberDoorway(player, exitedDoorTrigger)) current.exitedChamberSceneId = null;
+    }
+
     const mummificationChamberDoorwayActive = scopedJourneyAssetPacks.isEgyptJourney
+      && current.exitedChamberSceneId !== JOURNEY_SCENE_IDS.MUMMIFICATION_CHAMBER
       && currentSceneId === JOURNEY_SCENE_IDS.EXTERIOR
       && player.onGround
       && forgottenMuralPlayerCenterX >= mummificationEntryTrigger.minX
@@ -2060,6 +2071,7 @@ export function useJourneySimulation({
       && player.y < mummificationEntryTrigger.maxY
       && Math.abs(forgottenMuralPlayerFootY - mummificationEntryTrigger.footY) <= mummificationEntryTrigger.footTolerance;
     const forgottenMuralDoorwayActive = scopedJourneyAssetPacks.isEgyptJourney
+      && current.exitedChamberSceneId !== JOURNEY_SCENE_IDS.FORGOTTEN_MURAL_CHAMBER
       && currentSceneId === JOURNEY_SCENE_IDS.EXTERIOR
       && player.onGround
       && forgottenMuralPlayerCenterX >= forgottenMuralEntryTrigger.minX

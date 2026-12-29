@@ -130,6 +130,16 @@ export const resolveJourneyChamberEntryTrigger = ({
   };
 };
 
+// A chamber exit puts Asha back on the doorway ledge, inside its entry trigger. The door
+// stays quiet until this says she has stepped off, so leaving never drags her back in.
+export const hasLeftJourneyChamberDoorway = (player, trigger) => {
+  if (!player || !trigger) return true;
+  const centerX = player.x + player.width / 2;
+  if (centerX < trigger.minX || centerX > trigger.maxX) return true;
+  return Boolean(player.onGround)
+    && Math.abs(player.y + player.height - trigger.footY) > (trigger.footTolerance || 0);
+};
+
 export const resolveJourneyChamberReturnPoint = ({
   door = {},
   route = null,
