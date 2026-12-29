@@ -5,7 +5,7 @@ import {
   SCRIBE_CHAMBER_EXTERIOR_DOORWAY_X,
   SCRIBE_CHAMBER_EXTERIOR_STRUCTURE_X,
 } from './journeyConstants.js';
-import { DESERT_ENTRY_COLLAPSE, DESERT_ENTRY_COLLAPSE_SAFE_FLOOR } from './journeyDesertEntryCollapse.js';
+import { DESERT_ENTRY_COLLAPSE, DESERT_ENTRY_COLLAPSE_CROSSING, DESERT_ENTRY_COLLAPSE_SAFE_FLOOR } from './journeyDesertEntryCollapse.js';
 
 const JY = (y) => y + JOURNEY_VERTICAL_OFFSET;
 const X = scaleJourneyX;
@@ -48,6 +48,7 @@ export const TOOL_LAYOUT = [
 export const PLATFORMS = [
   { id: 'desert-entry-floor-opening', x: X(0), y: GROUND_Y, width: X(405), height: 60, label: 'desert track before the ravine' },
   DESERT_ENTRY_COLLAPSE_SAFE_FLOOR,
+  DESERT_ENTRY_COLLAPSE_CROSSING,
   { id: 'desert-entry-floor-after-ravine', x: X(580), y: GROUND_Y, width: X(2360) - X(580), height: 60, label: 'desert track after the ravine bridge' },
   { id: 'temple-floor', x: X(2360), y: GROUND_Y, width: X(1650), height: 60, label: 'temple floor' },
   { id: 'catacomb-path-floor', x: X(4010), y: GROUND_Y, width: X(1900), height: 60, label: 'catacomb path' },
@@ -1200,7 +1201,9 @@ export const STORY_PROPS = [
     imageAssetKey: 'desertEntryCollapseRavine',
     assetPath: 'assets/expedition/environment/egypt-opening/lost-bridge/desert-entry-collapse-ravine-side-on-cutout-2026-07-11.png',
     x: DESERT_ENTRY_COLLAPSE_RAVINE_CENTER_X,
-    y: GROUND_Y - 224,
+    // Image props anchor by their bottom edge: this puts the painted bridge stones
+    // at the height Asha is drawn while she crosses.
+    y: GROUND_Y + 148,
     width: DESERT_ENTRY_COLLAPSE_RAVINE_WIDTH,
     height: 500,
     assetContactYRatio: 0.405,

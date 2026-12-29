@@ -2392,7 +2392,9 @@ export default function ExpeditionJourney({
     current.player.y = cp.y - current.player.height;
     current.player.vx = 0;
     current.player.vy = 0;
-    current.resources.stamina = Math.max(current.resources.stamina, Math.min(current.upgradeEffects?.maxStamina || 100, 25));
+    // Endurance does not refill by resting, so a retry must hand back enough to
+    // win the fight that caused it. Same amount as the Mural Chamber retry.
+    current.resources.stamina = Math.max(current.resources.stamina, Math.min(current.upgradeEffects?.maxStamina || 100, 75));
     const camera = getCameraFollowTarget(current);
     current.cameraX = camera.targetCameraX;
     current.targetCameraX = camera.targetCameraX;

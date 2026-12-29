@@ -3955,9 +3955,9 @@ test('Arrival Threshold Duat Echo Trial teaches combat before the Anubis confron
     'Arrival Threshold Duat Echo should include a frame map for the six-frame sheet',
   );
   assert.match(journeyComponentSource, /ARRIVAL_THRESHOLD_TRIAL_STEPS = \[/);
-  assert.match(journeyComponentSource, /id:\s*'still-echo'[\s\S]*?objective:\s*'Strike the still echo\.'/);
-  assert.match(journeyComponentSource, /id:\s*'moving-echo'[\s\S]*?objective:\s*'Track the moving echo\.'/);
-  assert.match(journeyComponentSource, /id:\s*'striking-echo'[\s\S]*?objective:\s*'Dodge the striking echo\.'/);
+  assert.match(journeyComponentSource, /id:\s*'still-echo'[\s\S]*?objective:\s*'Strike the still echo with J\.'/);
+  assert.match(journeyComponentSource, /id:\s*'moving-echo'[\s\S]*?objective:\s*'Track the moving echo and strike with J\.'/);
+  assert.match(journeyComponentSource, /id:\s*'striking-echo'[\s\S]*?objective:\s*'Dodge the striking echo with L\.'/);
   assert.equal(ARRIVAL_THRESHOLD_ECHO_SPAWN_SECONDS, 0.85);
   assert.equal(ARRIVAL_THRESHOLD_ECHO_INTRO_DRIFT_SECONDS, 0.9);
   assert.match(journeyComponentSource, /export const createArrivalThresholdTrialState = \(\) =>/);

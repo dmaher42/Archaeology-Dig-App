@@ -199,8 +199,8 @@ export function drawLostBridgeRavineDepthFrame(ctx, platforms, cameraX, current,
       const visualGroundOffsetY = typeof getDesertEntryVisualGroundOffsetY === 'function'
         ? getDesertEntryVisualGroundOffsetY(fissureCenterX, GROUND_Y, current)
         : 0;
-      const ravineRoadPlaneLift = 112;
-      const visualGroundY = GROUND_Y + visualGroundOffsetY - ravineRoadPlaneLift;
+      // The offset already includes the ravine's approach lift; do not add it twice.
+      const visualGroundY = GROUND_Y + visualGroundOffsetY;
       const top = visualGroundY - 16;
       const collapseRavinePlacement = editorPlacement?.prop?.imageAssetKey === 'desertEntryCollapseRavine'
         ? editorPlacement
@@ -215,26 +215,31 @@ export function drawLostBridgeRavineDepthFrame(ctx, platforms, cameraX, current,
       gradient.addColorStop(0, 'rgba(91, 49, 18, 0.92)');
       gradient.addColorStop(0.18, 'rgba(35, 20, 12, 0.98)');
       gradient.addColorStop(1, 'rgba(2, 3, 7, 1)');
+      // Behind the painted ravine the dark drop only shows between its walls;
+      // full width it pokes out past the art as black wedges on the sand.
+      const voidInset = ravineArt?.naturalWidth ? width * 0.15 : 0;
+      const voidX = x + voidInset;
+      const voidWidth = width - voidInset * 2;
       ctx.save();
       ctx.fillStyle = gradient;
       ctx.beginPath();
-      ctx.moveTo(x - 42, top + 2);
-      ctx.lineTo(x + width * 0.18, top + 30);
-      ctx.lineTo(x + width * 0.42, top + 12);
-      ctx.lineTo(x + width * 0.62, top + 34);
-      ctx.lineTo(x + width + 42, top + 4);
-      ctx.lineTo(x + width + 90, CANVAS_HEIGHT + 40);
-      ctx.lineTo(x - 90, CANVAS_HEIGHT + 40);
+      ctx.moveTo(voidX - 42, top + 2);
+      ctx.lineTo(voidX + voidWidth * 0.18, top + 30);
+      ctx.lineTo(voidX + voidWidth * 0.42, top + 12);
+      ctx.lineTo(voidX + voidWidth * 0.62, top + 34);
+      ctx.lineTo(voidX + voidWidth + 42, top + 4);
+      ctx.lineTo(voidX + voidWidth + 90, CANVAS_HEIGHT + 40);
+      ctx.lineTo(voidX - 90, CANVAS_HEIGHT + 40);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = 'rgba(245, 183, 92, 0.7)';
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(x - 36, top + 2);
-      ctx.lineTo(x + width * 0.18, top + 30);
-      ctx.lineTo(x + width * 0.42, top + 12);
-      ctx.lineTo(x + width * 0.62, top + 34);
-      ctx.lineTo(x + width + 36, top + 4);
+      ctx.moveTo(voidX - 36, top + 2);
+      ctx.lineTo(voidX + voidWidth * 0.18, top + 30);
+      ctx.lineTo(voidX + voidWidth * 0.42, top + 12);
+      ctx.lineTo(voidX + voidWidth * 0.62, top + 34);
+      ctx.lineTo(voidX + voidWidth + 36, top + 4);
       ctx.stroke();
       if (ravineArt?.naturalWidth && ravineArt?.naturalHeight) {
         const artPad = Math.min(340, fullWidth * 0.2);

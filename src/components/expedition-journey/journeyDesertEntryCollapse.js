@@ -10,7 +10,8 @@ export const DESERT_ENTRY_COLLAPSE = Object.freeze({
   bridgePlatformPrefix: 'lost-bridge-',
 });
 
-export const DESERT_ENTRY_COLLAPSE_SLAB_SURFACE_Y = 520;
+// The painted stones sit on the same walking plane as the crossing deck below.
+export const DESERT_ENTRY_COLLAPSE_SLAB_SURFACE_Y = GROUND_Y;
 export const DESERT_ENTRY_COLLAPSE_APPROACH_VISUAL_LIFT = 112;
 
 export const getDesertEntryCollapseVisualGroundOffset = (worldX, collapse) => {
@@ -37,6 +38,8 @@ export const createDesertEntryCollapseState = (saved = {}) => ({
   encounterCleared: Boolean(saved.encounterCleared),
 });
 
+export const DESERT_ENTRY_COLLAPSE_CROSSING_ID = 'desert-entry-collapse-crossing-floor';
+
 export const isDesertEntryCollapseBridgePlatform = platform =>
   String(platform?.id || '').startsWith(DESERT_ENTRY_COLLAPSE.bridgePlatformPrefix);
 
@@ -50,6 +53,11 @@ export const isDesertEntryCollapsePlatformActive = (platform, collapse) => {
   if (platform?.id === 'desert-entry-collapse-safe-floor') {
     return state.state === 'intact'
       || (state.state === 'fracturing' && state.timer < DESERT_ENTRY_COLLAPSE.collisionReleaseTime);
+  }
+  // Takes over from the intact road the moment it breaks, so the painted bridge
+  // stones always hold Asha and the route after the ravine stays reachable.
+  if (platform?.id === DESERT_ENTRY_COLLAPSE_CROSSING_ID) {
+    return !isDesertEntryCollapsePlatformActive({ id: 'desert-entry-collapse-safe-floor' }, state);
   }
   if (String(platform?.id || '').startsWith('lost-bridge-approach-')) return false;
   if (isDesertEntryCollapseBridgePlatform(platform)) return state.state === 'collapsed';
@@ -72,7 +80,7 @@ export const applyDesertEntryCollapseCollision = (platforms, collapse) => {
       slopeEndY: undefined,
       invisible: true,
     }];
-    if (platform.id === 'desert-entry-collapse-safe-floor') return [platform];
+    if (platform.id === 'desert-entry-collapse-safe-floor' || platform.id === DESERT_ENTRY_COLLAPSE_CROSSING_ID) return [platform];
     const left = platform.x;
     const right = platform.x + platform.width;
     if (platform.sceneId || right <= DESERT_ENTRY_COLLAPSE.fissureStartX || left >= DESERT_ENTRY_COLLAPSE.fissureEndX) return [platform];
@@ -102,6 +110,16 @@ export const DESERT_ENTRY_COLLAPSE_SAFE_FLOOR = Object.freeze({
   height: 60,
   invisible: true,
   label: 'temporary intact processional road over the future fissure',
+});
+
+export const DESERT_ENTRY_COLLAPSE_CROSSING = Object.freeze({
+  id: DESERT_ENTRY_COLLAPSE_CROSSING_ID,
+  x: DESERT_ENTRY_COLLAPSE.fissureStartX,
+  y: GROUND_Y,
+  width: DESERT_ENTRY_COLLAPSE.fissureEndX - DESERT_ENTRY_COLLAPSE.fissureStartX,
+  height: 18,
+  invisible: true,
+  label: 'walkable painted stones across the collapsed ravine',
 });
 
 const spawnEnemy = (template, suffix, x) => ({

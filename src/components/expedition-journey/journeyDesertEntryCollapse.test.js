@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import {
   createDesertEntryCollapseState,
@@ -12,6 +13,9 @@ import {
   isDesertEntryCollapsePlatformActive,
   updateDesertEntryCollapse,
 } from './journeyDesertEntryCollapse.js';
+import { GRAVITY, GROUND_Y, MOVE_SPEED, PLAYER_HEIGHT, PLAYER_WIDTH } from './journeyConstants.js';
+import { CHECKPOINTS, DESERT_ENTRY_COLLAPSE_PLATFORMS, PLATFORMS, STORY_PROPS } from './journeyDataRouter.js';
+import { getPlatformSurfaceYAtX, isLandingOnPlatform } from './journeyUtils.js';
 
 const templates = [
   { id: 'scarab-template', name: 'Scarab', type: 'scarab', width: 36, height: 26 },
@@ -112,4 +116,71 @@ test('collapsed ravine shoulders lift ground-contact visuals into the painted br
     getDesertEntryCollapseVisualGroundOffset(DESERT_ENTRY_COLLAPSE.fissureStartX, createDesertEntryCollapseState()),
     0,
   );
+});
+
+// Walks Asha right with the game's own landing rules and the published level data.
+const walkAcrossRavine = ({ startX, startFootY, collapse, fps = 60 }) => {
+  const level = [...new Map([...PLATFORMS, ...DESERT_ENTRY_COLLAPSE_PLATFORMS]
+    .filter(platform => !platform.sceneId && !platform.requiresUpgrade && !platform.requiresObjective)
+    .map(platform => [platform.id || platform.label, platform])).values()];
+  const current = {
+    player: { x: startX, y: startFootY - PLAYER_HEIGHT, width: PLAYER_WIDTH, height: PLAYER_HEIGHT, vx: MOVE_SPEED, vy: 0 },
+    enemies: [],
+    desertEntryCollapseState: createDesertEntryCollapseState(collapse),
+  };
+  const { player } = current;
+  const goalX = DESERT_ENTRY_COLLAPSE.fissureEndX + 300;
+  const dt = 1 / fps;
+  for (let time = 0; time < 20 && player.x < goalX && player.y < GROUND_Y + 200; time += dt) {
+    const previousPlayer = { ...player };
+    updateDesertEntryCollapse(current, dt, []);
+    player.vy += GRAVITY * dt;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+    applyDesertEntryCollapseCollision(
+      level.filter(platform => isDesertEntryCollapsePlatformActive(platform, current.desertEntryCollapseState)),
+      current.desertEntryCollapseState,
+    ).forEach((platform) => {
+      if (!isLandingOnPlatform(player, previousPlayer, platform)) return;
+      player.y = getPlatformSurfaceYAtX(platform, player.x + player.width / 2) - player.height;
+      player.vy = 0;
+    });
+  }
+  return { crossed: player.x >= goalX, x: Math.round(player.x), footY: player.y + player.height };
+};
+
+test('Asha can walk across the painted ravine bridge while and after the road collapses', () => {
+  [undefined, { state: 'collapsed' }].forEach((collapse) => {
+    [60, 30, 12].forEach((fps) => {
+      const result = walkAcrossRavine({ startX: 3100, startFootY: 608, collapse, fps });
+      assert.ok(result.crossed, `Asha fell at x ${result.x} (${collapse?.state || 'fresh'}, ${fps} fps)`);
+      assert.equal(result.footY, GROUND_Y);
+    });
+  });
+});
+
+test('retrying at the ravine checkpoint puts Asha on the bridge, not back in the drop', () => {
+  const checkpoint = CHECKPOINTS.find(entry => entry.id === 'mummification-bridge');
+  const result = walkAcrossRavine({
+    startX: checkpoint.x, startFootY: checkpoint.y, collapse: { state: 'collapsed' },
+  });
+  assert.ok(result.crossed, `retry fell at x ${result.x}`);
+});
+
+test('the painted ravine bridge meets the height Asha is drawn at', () => {
+  const art = STORY_PROPS.find(prop => prop.id === 'desert-entry-collapse-ravine-art');
+  // Placed image props anchor by their bottom edge. The walkable stone tops sit
+  // 46-49% of the way down this picture.
+  const stoneTopY = ratio => art.y - art.height * (1 - ratio);
+  const drawnFootY = GROUND_Y - DESERT_ENTRY_COLLAPSE_APPROACH_VISUAL_LIFT;
+  assert.ok(stoneTopY(0.46) <= drawnFootY && stoneTopY(0.49) >= drawnFootY,
+    `bridge stones drawn at ${stoneTopY(0.46)}-${stoneTopY(0.49)}, Asha at ${drawnFootY}`);
+  assert.equal(DESERT_ENTRY_COLLAPSE_SLAB_SURFACE_Y, GROUND_Y);
+});
+
+test('a lost fight in the desert can be read, retried and won', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+  assert.match(read('../ExpeditionJourney.jsx'), /const cp = current\.activeCheckpoint;[\s\S]{0,600}?maxStamina \|\| 100, 75\)/);
+  assert.match(read('../../styles/index/10-hud-combat.css'), /\.failure-card \.premium-action-btn \{\s*background: #7f1d1d !important;/);
+  assert.match(read('./renderer/rendererEffectsOverlays.js'), /ctx\.strokeText\(`-\$\{player\.lastDamage\} ENDURANCE`[\s\S]{0,40}?ctx\.fillText\(`-\$\{player\.lastDamage\} ENDURANCE`/);
 });

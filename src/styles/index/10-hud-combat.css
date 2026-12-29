@@ -1072,6 +1072,19 @@
   margin-bottom: 0.75rem;
 }
 
+/* The shared gold button is white-on-dark; this card is cream. */
+.failure-card .premium-action-btn {
+  background: #7f1d1d !important;
+  border-color: #7f1d1d !important;
+  color: #fff !important;
+}
+
+.failure-card .premium-action-btn:hover,
+.failure-card .premium-action-btn:focus-visible {
+  background: #991b1b !important;
+  border-color: #991b1b !important;
+}
+
 .failure-reason {
   display: inline-flex;
   align-items: center;
