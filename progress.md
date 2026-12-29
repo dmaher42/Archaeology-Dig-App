@@ -4,6 +4,14 @@ Current source-of-truth note:
 - Future implementation should follow `docs/lost-site-expedition-production-bible.md`.
 - The production bible now defines implementation hierarchy, room pipelines, asset roles, and quality expectations.
 
+2026-12-29 live play-test fixes (branch fix-desert-route, not merged):
+- Live play-test found the published game could not be finished: the collapsed ravine had no walkable surface. The bridge deck (`desert-entry-platform-9`) only ever existed as a browser editor draft, so it never reached GitHub. The Ravine Bridge checkpoint also sat inside the drop.
+- Added one invisible crossing floor to the existing collapse data; it takes over when the safe road breaks. Bridge slabs now share its height. A local editor-authored deck still works alongside it.
+- Ravine art was drawn about 370px too high (its lift was counted twice and image props anchor by their bottom edge). It now meets the height Asha is drawn at.
+- Checkpoint retry restores 75 Endurance like the Mural Chamber retry (was 25, and resting never refills it). Retry button and damage text are readable. Opening trial lines name J and L.
+- Not fixed: the Forgotten Mural door still cannot be reached (223px gap at `forgotten-mural-forward-passage-step`) and its building art is retired. Needs an owner decision on the look.
+- Collision verified with the game's own landing rules in tests; the ravine picture was checked as an offline composite, not yet in a browser. Next owner playtest: run right through the desert and cross the ravine.
+
 2026-09-11 Asha movement release:
 - Release scope: owner-approved walk and distinct run, existing-atlas fallback, continuous stride phase, desert-opening ground contact/landing corrections, elapsed-time camera follow and reusable player-lighting buffer. Existing Mural gameplay is retained from main; no new room or combat design is included.
 - Both approved source/approval/prompt sets and both runtime atlas pairs are included. Unapproved generated studies and scratch captures remain local. The earlier "local only" entries below describe the work before this release request.

@@ -48,7 +48,7 @@ export const ARRIVAL_THRESHOLD_TRIAL_STEPS = [
   {
     id: 'still-echo',
     name: 'Still Echo',
-    objective: 'Strike the still echo.',
+    objective: 'Strike the still echo with J.',
     ashaLine: 'It is not alive. It is a shape. A warning.',
     x: 665,
     yOffset: 0,
@@ -59,7 +59,7 @@ export const ARRIVAL_THRESHOLD_TRIAL_STEPS = [
   {
     id: 'moving-echo',
     name: 'Moving Echo',
-    objective: 'Track the moving echo.',
+    objective: 'Track the moving echo and strike with J.',
     ashaLine: 'The room is measuring how I move.',
     x: 610,
     patrolMin: 500,
@@ -72,7 +72,7 @@ export const ARRIVAL_THRESHOLD_TRIAL_STEPS = [
   {
     id: 'striking-echo',
     name: 'Striking Echo',
-    objective: 'Dodge the striking echo.',
+    objective: 'Dodge the striking echo with L.',
     ashaLine: 'Not a welcome. A test.',
     x: 640,
     width: 48,

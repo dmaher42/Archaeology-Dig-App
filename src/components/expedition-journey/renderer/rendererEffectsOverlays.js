@@ -1090,8 +1090,9 @@ export function drawPlayerFeedbackOverlaysFrame(ctx, current, cameraX, secretVer
     ctx.textAlign = 'center';
     const px = player.x - cameraX + player.width / 2;
     const py = player.y + secretVerticalCameraOffset - 24 - player.hitFeedbackTimer * 8;
-    ctx.fillText(`-${player.lastDamage} ENDURANCE`, px, py);
+    // Outline first, otherwise it paints over these small letters.
     ctx.strokeText(`-${player.lastDamage} ENDURANCE`, px, py);
+    ctx.fillText(`-${player.lastDamage} ENDURANCE`, px, py);
     ctx.restore();
   }
 }
