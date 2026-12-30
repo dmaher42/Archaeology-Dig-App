@@ -4,6 +4,12 @@ Current source-of-truth note:
 - Future implementation should follow `docs/lost-site-expedition-production-bible.md`.
 - The production bible now defines implementation hierarchy, room pipelines, asset roles, and quality expectations.
 
+2026-12-30 Opening cut scene repair (branch fix-cut-scene, not merged):
+- Asha's cut scene picture lost its darkest pixels when its black background was removed, leaving holes in her hair and staff. The missing areas are filled in behind the existing picture; no fully solid pixel was changed. The original is in git before this change.
+- The vertical seam was the right edge of `.opening-cinematic-depth-left`. It now fades out, for the Egypt, Rome and China openings.
+- The box around the Egypt judgement seal came from drop shadows on an opaque square picture. The seal is now trimmed to its circle.
+- Checked as an offline composite built from the real files and style values, matched against a live screenshot. Not yet seen in a browser.
+
 2026-12-29 Forgotten Mural climb and chamber exits (PR 19):
 - The Mural ledges were laid on the climb building by hand on 2026-06-03, then spread apart by two world-stretch passes (5.65 to 6.78, 7.35 to 8.82), which left a 223px gap. Five of the nine exterior ledges are moved back onto the building's painted stones in the generated overrides; the doorway floor, entry trigger and other four ledges are unchanged.
 - Climb order: broken-warning-step, priest-passage-shelf, lower-return, column-shelf, forward-passage-step, upper-doorway-floor. The Temple Approach Seal (4 shards) still has to open first.

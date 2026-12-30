@@ -107,6 +107,10 @@
       rgba(8, 5, 4, 0.46) 0%,
       rgba(8, 5, 4, 0.14) 38%,
       transparent 60%);
+  /* Fade the whole panel out before its right edge. The vertical pass above is
+     otherwise full strength there and cuts a hard line down the sky. */
+  -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent);
+  mask-image: linear-gradient(90deg, #000 45%, transparent);
 }
 
 .opening-cinematic-depth-right {
@@ -177,6 +181,16 @@
     drop-shadow(0.3rem 0 1.2rem rgba(94, 200, 224, 0.2))
     drop-shadow(0 0 1rem rgba(255, 214, 132, 0.16));
   animation: openingAshaResolve 5.8s ease-in-out infinite;
+}
+
+/* The judgement seal picture is an opaque black square. Drop shadows follow that
+   square rather than the circle, so they drew a glowing box on the sand. Trim it
+   to the circle; the banishment ring carries the glow around it. The Rome and
+   China seals are already cut out, so they keep their own shadows. */
+.opening-cinematic-overlay.is-egypt .opening-cinematic-seal {
+  filter: brightness(calc(0.85 + var(--opening-progress, 0) * 0.55));
+  -webkit-mask-image: radial-gradient(circle closest-side, #000 97%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side, #000 97%, transparent 100%);
 }
 
 .opening-cinematic-overlay.is-rome {
