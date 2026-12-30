@@ -4,12 +4,17 @@ Current source-of-truth note:
 - Future implementation should follow `docs/lost-site-expedition-production-bible.md`.
 - The production bible now defines implementation hierarchy, room pipelines, asset roles, and quality expectations.
 
+2026-12-30 Goal box moved off the enemies (branch move-goal-box, not merged):
+- The next-seal box sat bottom right on the ground line, where 46 of the 47 Egypt enemies pass. It now hangs under the Endurance and Time plates, where none do. Same look and size; the Mural Chamber version and the China and Rome levels move with it.
+- Narrow windows put it top right, beside the shard plaque.
+- Checked from the real enemy positions and as an offline composite. Not yet seen in a browser.
+
 2026-12-30 Opening cut scene repair (PR 20):
 - Asha's cut scene picture lost its darkest pixels when its black background was removed, leaving holes in her hair and staff. The missing areas are filled in behind the existing picture; no fully solid pixel was changed. The original is in git before this change.
 - The vertical seam was the right edge of `.opening-cinematic-depth-left`. It now fades out, for the Egypt, Rome and China openings.
 - The box around the Egypt judgement seal came from drop shadows on an opaque square picture. The seal is now trimmed to its circle.
 - Checked as an offline composite built from the real files and style values, matched against a live screenshot. Then watched on the live page: the Egypt, Rome and China openings all load, with no line on the left.
-- China had a second, fainter line from its right-hand panel. That panel now fades in too (branch fix-china-cut-scene-line, not merged).
+- China had a second, fainter line from its right-hand panel. That panel now fades in too (PR 21).
 
 2026-12-29 Forgotten Mural climb and chamber exits (PR 19):
 - The Mural ledges were laid on the climb building by hand on 2026-06-03, then spread apart by two world-stretch passes (5.65 to 6.78, 7.35 to 8.82), which left a 223px gap. Five of the nine exterior ledges are moved back onto the building's painted stones in the generated overrides; the doorway floor, entry trigger and other four ledges are unchanged.

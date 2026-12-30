@@ -309,10 +309,6 @@
     grid-template-columns: auto minmax(180px, 1fr);
   }
 
-  .journey-floating-hud-gate {
-    max-width: min(13rem, 48%);
-  }
-
   .expedition-sidebar {
     width: auto;
   }
@@ -349,11 +345,11 @@
     grid-row: auto;
   }
 
+  /* One column here, so the cartouche sits beside the ledger plaque. */
   .journey-floating-hud-gate {
-    position: absolute;
+    top: 0;
     right: 0;
-    bottom: 0;
-    max-width: min(14rem, 72%);
+    max-width: min(13rem, calc(100% - 11rem));
   }
 
   .expedition-sidebar {
