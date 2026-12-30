@@ -314,11 +314,12 @@
   }
 }
 
-@media (max-width: 760px) {
-  .expedition-journey-container {
-    padding: 0.25rem;
-  }
-
+/* Small windows: one column, starting below the canvas-drawn boss health bar.
+   Under about 970px the side-by-side Endurance and Time plates would cover the
+   end of that bar. */
+@media (max-width: 980px) {
+  /* Rows pack to the top; without align-content the grid shares the spare height
+     between them and drops the plates into the middle of the screen. */
   .expedition-journey-mode-shell .journey-floating-hud,
   .journey-floating-hud {
     top: 3.05rem;
@@ -326,18 +327,22 @@
     right: 0.65rem;
     bottom: 0.65rem;
     grid-template-columns: 1fr;
+    align-content: start;
   }
 
   .journey-hud-ledger {
     max-width: 100%;
   }
 
-  .journey-floating-hud-meters {
+  /* Extra specificity: main-canvas.css loads later and makes every cluster inline-flex. */
+  .journey-floating-hud .journey-floating-hud-meters {
+    display: grid;
     grid-column: 1;
     grid-row: auto;
     grid-template-columns: 1fr;
+    justify-self: start;
     gap: 0.34rem;
-    width: 100%;
+    width: max-content;
   }
 
   .journey-enemy-toggle {
@@ -345,11 +350,23 @@
     grid-row: auto;
   }
 
+  .journey-heavy-followup-cue {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 0;
+  }
+
   /* One column here, so the cartouche sits beside the ledger plaque. */
   .journey-floating-hud-gate {
     top: 0;
     right: 0;
     max-width: min(13rem, calc(100% - 11rem));
+  }
+}
+
+@media (max-width: 760px) {
+  .expedition-journey-container {
+    padding: 0.25rem;
   }
 
   .expedition-sidebar {

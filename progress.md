@@ -4,10 +4,15 @@ Current source-of-truth note:
 - Future implementation should follow `docs/lost-site-expedition-production-bible.md`.
 - The production bible now defines implementation hierarchy, room pipelines, asset roles, and quality expectations.
 
-2026-12-30 Goal box moved off the enemies (branch move-goal-box, not merged):
+2026-12-31 Small-window status layout (branch small-window-hud, not merged):
+- In small windows the grid shared its spare height between rows, so the Endurance and Time plates sat mid-screen. Rows now pack to the top and the two plates stack under the shard plaque.
+- The small-window layout now starts at 980px instead of 760px. Between those widths the Endurance plate covered the end of the boss health bar.
+- Known and left alone: windows that are not 16:9 squeeze the whole game picture (`.expedition-canvas` uses `object-fit: fill`). Owner decision.
+
+2026-12-30 Goal box moved off the enemies (PR 22):
 - The next-seal box sat bottom right on the ground line, where 46 of the 47 Egypt enemies pass. It now hangs under the Endurance and Time plates, where none do. Same look and size; the Mural Chamber version and the China and Rome levels move with it.
 - Narrow windows put it top right, beside the shard plaque.
-- Checked from the real enemy positions and as an offline composite. Not yet seen in a browser.
+- Checked from the real enemy positions and as an offline composite, then seen on the live page in the Arrival Threshold and the desert entry.
 
 2026-12-30 Opening cut scene repair (PR 20):
 - Asha's cut scene picture lost its darkest pixels when its black background was removed, leaving holes in her hair and staff. The missing areas are filled in behind the existing picture; no fully solid pixel was changed. The original is in git before this change.
