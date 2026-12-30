@@ -5994,8 +5994,8 @@ test('generated overrides preserve polished structure contact layers when re-exp
   assert.ok(journeyPlacementOverrides.deletedPropIds.includes('desert-entry-route-gate-back-1'));
   assert.equal(mummificationDoorway, undefined, 'The old close Mummification doorway art should stay deleted while the panorama carries that approach');
   assert.ok(journeyPlacementOverrides.deletedPropIds.includes('desert-entry-ravine-mummification-doorway-transition-1'));
-  assert.equal(forgottenMuralClimbStructure, undefined, 'Forgotten Mural climb structure should stay deleted so the Temple Approach view does not show a close ruin row');
-  assert.ok(journeyPlacementOverrides.deletedPropIds.includes('forgotten-mural-climb-structure'));
+  assert.ok(forgottenMuralClimbStructure, 'Forgotten Mural climb structure should stay visible because its ledges are the way up to the Mural doorway');
+  assert.ok(!journeyPlacementOverrides.deletedPropIds.includes('forgotten-mural-climb-structure'));
   assert.ok(
     !journeyPlacementOverrides.deletedPropIds.includes('scribe-chamber-doorway-structure'),
     'Scribe exterior structure should remain available so the Keeper of Names Archive draws on the route',

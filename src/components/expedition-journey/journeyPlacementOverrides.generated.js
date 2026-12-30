@@ -12,6 +12,18 @@ const journeyPlacementOverrides = {
   "room": "desert-entry",
   "props": [
     {
+      "id": "forgotten-mural-climb-structure",
+      "sectionId": "desert-entry",
+      "type": "generated-climb-structure",
+      "x": 7476,
+      "y": -176,
+      "width": 1420,
+      "height": 690,
+      "depth": "route-edge",
+      "alpha": 1,
+      "scale": 1.15
+    },
+    {
       "id": "desert-boundary-marker",
       "sectionId": "desert-entry",
       "type": "guardian-seal",
@@ -909,7 +921,6 @@ const journeyPlacementOverrides = {
     "opening-supply-jars-left",
     "desert-entry-opening-scarab-threshold-physical-1",
     "opening-archaeologist-field-kit",
-    "forgotten-mural-climb-structure",
     "desert-entry-generated-mummification-chamber-entrance-1",
     "desert-entry-ravine-mummification-doorway-transition-1",
     "desert-entry-restored-scribe-route-buried-blocks-1",

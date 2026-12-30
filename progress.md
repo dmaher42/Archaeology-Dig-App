@@ -4,11 +4,11 @@ Current source-of-truth note:
 - Future implementation should follow `docs/lost-site-expedition-production-bible.md`.
 - The production bible now defines implementation hierarchy, room pipelines, asset roles, and quality expectations.
 
-2026-12-29 Forgotten Mural climb and chamber exits (branch fix-mural-climb, not merged):
+2026-12-29 Forgotten Mural climb and chamber exits (PR 19):
 - The Mural ledges were laid on the climb building by hand on 2026-06-03, then spread apart by two world-stretch passes (5.65 to 6.78, 7.35 to 8.82), which left a 223px gap. Five of the nine exterior ledges are moved back onto the building's painted stones in the generated overrides; the doorway floor, entry trigger and other four ledges are unchanged.
 - Climb order: broken-warning-step, priest-passage-shelf, lower-return, column-shelf, forward-passage-step, upper-doorway-floor. The Temple Approach Seal (4 shards) still has to open first.
 - Leaving the Mummification or Mural chamber put Asha inside the same door's entry trigger, so she was pulled straight back in forever. The door now stays quiet until she steps off its doorway ledge.
-- `forgotten-mural-climb-structure` is still hidden, so the climb is invisible. It was retired in 5a778a3 (2026-06-18) and deleted in 119b146 (2026-06-20) during the background clean-up. Restoring it is an owner art decision. Aligned placement if approved: override x 7476, y -176, 1420x690, scale 1.15.
+- `forgotten-mural-climb-structure` is visible again on the owner's decision of 2026-12-30. It was retired in 5a778a3 (2026-06-18) and deleted in 119b146 (2026-06-20) during the background clean-up. The existing picture is reused, placed so every ledge sits on painted stone, and colour-graded once through the desert layer cache.
 - Verified by running the real ExpeditionJourney component headlessly: climb, entry, exit and walking on, for both chambers.
 
 2026-12-29 live play-test fixes (branch fix-desert-route, merged in PR 18):
@@ -16,7 +16,7 @@ Current source-of-truth note:
 - Added one invisible crossing floor to the existing collapse data; it takes over when the safe road breaks. Bridge slabs now share its height. A local editor-authored deck still works alongside it.
 - Ravine art was drawn about 370px too high (its lift was counted twice and image props anchor by their bottom edge). It now meets the height Asha is drawn at.
 - Checkpoint retry restores 75 Endurance like the Mural Chamber retry (was 25, and resting never refills it). Retry button and damage text are readable. Opening trial lines name J and L.
-- Forgotten Mural door: fixed in the entry above; its building art is still an owner decision.
+- Forgotten Mural door and building: fixed in the entry above.
 - Collision verified with the game's own landing rules in tests; the ravine picture was checked as an offline composite, not yet in a browser. Next owner playtest: run right through the desert and cross the ravine.
 
 2026-09-11 Asha movement release:
