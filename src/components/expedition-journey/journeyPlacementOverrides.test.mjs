@@ -478,8 +478,8 @@ test('sacred exterior editor overrides stay aligned after horizontal scale chang
   const platformById = (id) => ROUTED_PLATFORMS.find(platform => platform.id === id);
   const hazardById = (id) => ROUTED_HAZARDS.find(hazard => hazard.id === id);
 
-  assert.equal(propById('forgotten-mural-climb-structure'), undefined);
-  assert.ok(journeyPlacementOverrides.deletedPropIds.includes('forgotten-mural-climb-structure'));
+  assert.equal(propById('forgotten-mural-climb-structure')?.x, scaleGeneratedOverrideXForTest(7476));
+  assert.ok(!journeyPlacementOverrides.deletedPropIds.includes('forgotten-mural-climb-structure'));
   assert.equal(platformById('forgotten-mural-upper-doorway-floor')?.x, scaleGeneratedOverrideXForTest(7528));
   assert.equal(platformById('forgotten-mural-upper-doorway-floor')?.y, 193);
   assert.equal(hazardById('desert-soft-ridge')?.x, scaleGeneratedOverrideXForTest(7034));
@@ -738,7 +738,7 @@ test('Desert Entry opening rebuild uses the layered necropolis atlas for arrival
   const ravineOverlay = propById('desert-entry-lost-bridge-ravine-floor-deep-1');
   const laterMummificationPlate = propById('desert-entry-mummification-to-mural-background-1');
   const retiredMummificationExterior = propById('desert-entry-generated-mummification-chamber-entrance-1');
-  const retiredMuralClimbStructure = propById('forgotten-mural-climb-structure');
+  const muralClimbStructure = propById('forgotten-mural-climb-structure');
   const mummificationDoorway = propById('desert-entry-ravine-mummification-doorway-transition-1');
   const retiredOpeningPlateIds = [
     'desert-entry-opening-pyramid-to-ravine-background-1',
@@ -874,12 +874,11 @@ test('Desert Entry opening rebuild uses the layered necropolis atlas for arrival
     'the oversized Mummification exterior should stay deleted so it cannot draw over the clean panorama',
   );
   assert.ok(journeyPlacementOverrides.deletedPropIds.includes('desert-entry-generated-mummification-chamber-entrance-1'));
-  assert.equal(
-    retiredMuralClimbStructure,
-    undefined,
-    'the close Forgotten Mural ruin row should stay deleted until a proper near-doorway approach replaces it',
+  assert.ok(
+    muralClimbStructure,
+    'the Forgotten Mural building should stay visible, because its ledges are the only way up to the doorway',
   );
-  assert.ok(journeyPlacementOverrides.deletedPropIds.includes('forgotten-mural-climb-structure'));
+  assert.ok(!journeyPlacementOverrides.deletedPropIds.includes('forgotten-mural-climb-structure'));
   assert.equal(
     mummificationDoorway,
     undefined,

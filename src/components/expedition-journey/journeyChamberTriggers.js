@@ -91,7 +91,6 @@ export const DESERT_ENTRY_RETIRED_BACKGROUND_PROP_IDS = new Set([
   'desert-entry-opening-pyramid-cracked-block-2-copy-1',
   'desert-entry-opening-pyramid-cracked-block-2-copy-1-copy-1',
   'desert-entry-opening-pyramid-cracked-block-2-copy-2',
-  'forgotten-mural-climb-structure',
 ]);
 export const DESERT_ENTRY_RETIRED_BACKGROUND_PROP_ID_PREFIXES = Object.freeze(
   [...DESERT_ENTRY_RETIRED_BACKGROUND_PROP_IDS].map(id => `${id}-copy-`),

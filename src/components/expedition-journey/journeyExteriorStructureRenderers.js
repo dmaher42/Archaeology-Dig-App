@@ -1,4 +1,4 @@
-import { applyLayerToneGrade, createLayerGradeCanvas, hasLayerToneGrade } from './journeyBackgroundAssets.js';
+import { applyLayerToneGrade, createLayerGradeCanvas, hasLayerToneGrade, resolveDesertLayerSource } from './journeyBackgroundAssets.js';
 
 export function drawOpeningPyramidFacadeFrame(ctx, cameraX, _now = 0, prop = null, deps) {
   void _now;
@@ -689,8 +689,14 @@ export function drawForgottenMuralGeneratedAssetFrame(ctx, prop, x, deps) {
 
     const underlayContact = drawEgyptStructureGroundContactLayer(ctx, prop.groundContactLayer, left, width, groundY, 'underlay');
     ctx.globalAlpha = prop.alpha ?? 0.98;
-    ctx.filter = 'sepia(2%) saturate(102%) brightness(98%) contrast(104%)';
-    ctx.drawImage(structureAsset.image, drawX, drawY, width, height);
+    // Colour-graded once and reused, like the desert background layers, so this large picture stays cheap to draw.
+    const structure = resolveDesertLayerSource(
+      structureAsset.image,
+      { x: 0, y: 0, w: structureAsset.image.naturalWidth, h: structureAsset.image.naturalHeight },
+      'sepia(2%) saturate(102%) brightness(98%) contrast(104%)',
+    );
+    if (structure.filter) ctx.filter = structure.filter;
+    ctx.drawImage(structure.image, drawX, drawY, width, height);
     ctx.filter = 'none';
     ctx.globalAlpha = 1;
     drawEgyptStructureWeatheringOverlay(ctx, left, width, groundY, { alpha: 0.86 });
