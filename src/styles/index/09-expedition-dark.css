@@ -930,15 +930,18 @@
   filter: none;
 }
 
-/* Next-seal cartouche: gold rope border with the knot bar on its left edge */
+/* Next-seal cartouche: gold rope border with the knot bar on its left edge.
+   It hangs in the sky under the Endurance and Time plates, in line with their
+   right edge, so it never hides the ground where enemies walk in. The gap on its
+   right keeps the missing-objective arrow clear. */
 .journey-floating-hud-gate {
   position: absolute;
-  right: 0;
-  bottom: 0;
+  top: 2.1rem;
+  right: 3.1rem;
   align-items: flex-start;
   flex-direction: column;
   gap: 0.08rem;
-  max-width: min(15rem, 38%);
+  max-width: min(13rem, 38%);
   min-height: 0;
   padding: 0.4rem 0.62rem 0.42rem 0.82rem;
   background: linear-gradient(rgba(52, 36, 19, 0.94), rgba(30, 20, 9, 0.94));
