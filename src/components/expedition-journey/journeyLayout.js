@@ -51,6 +51,21 @@ export const clampCameraX = (cameraX) => (
   Math.max(0, Math.min(cameraX, JOURNEY_WORLD_LAYOUT.width - JOURNEY_VIEWPORT.width))
 );
 
+// Boss arenas can be several screens wide. Rest on the middle of the arena while the
+// fight is there, and otherwise move just enough to keep Asha and the boss in view.
+export const getBossArenaCameraX = ({ arenaStart, arenaEnd, playerCenterX, bossCenterX }) => {
+  const viewWidth = JOURNEY_VIEWPORT.width;
+  const restingX = (arenaStart + arenaEnd) / 2 - viewWidth / 2;
+  const playerX = Math.max(arenaStart, Math.min(playerCenterX, arenaEnd));
+  const fightMargin = viewWidth * 0.16;
+  const bothFit = Number.isFinite(bossCenterX)
+    && Math.abs(bossCenterX - playerX) <= viewWidth - fightMargin * 2;
+  const margin = bothFit ? fightMargin : viewWidth * JOURNEY_CAMERA.followAnchorRatio;
+  const left = bothFit ? Math.min(playerX, bossCenterX) : playerX;
+  const right = bothFit ? Math.max(playerX, bossCenterX) : playerX;
+  return clampCameraX(Math.max(right + margin - viewWidth, Math.min(restingX, left - margin)));
+};
+
 export const getCameraFollowStep = (distance, smoothing, maxStep, dt) => {
   // The existing tuning describes one 60Hz frame. Scale both damping and the
   // speed limit by elapsed time so display refresh rate does not change follow.

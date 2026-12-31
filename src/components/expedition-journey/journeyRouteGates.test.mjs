@@ -22,10 +22,14 @@ const makeState = (x, openedRouteGateIds = []) => ({
   openedRouteGateIds: new Set(openedRouteGateIds),
 });
 
-test('progress gate selection preserves authored first seal and ignores editor-only route markers', () => {
+test('progress gate selection names the seal Asha will meet first and ignores editor-only route markers', () => {
   assert.equal(isJourneyProgressRouteGate(routeGates[3]), false);
   assert.equal(
     getNextJourneyRouteGate(routeGates, makeState(0))?.id,
+    'guardian-prep-seal',
+  );
+  assert.equal(
+    getNextJourneyRouteGate(routeGates, makeState(5800, ['guardian-prep-seal']))?.id,
     'temple-approach-seal',
   );
 });

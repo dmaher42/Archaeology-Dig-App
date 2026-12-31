@@ -55,9 +55,11 @@ export const getNextJourneyRouteGate = (routeGates = [], current = {}) => {
     .filter(isJourneyProgressRouteGate)
     .filter(gate => !openedRouteGateIds?.has?.(gate.id));
 
-  const aheadGate = candidates.find(gate => (
-    getRouteGateRightEdge(gate) >= playerCenterX - 12
-  ));
+  // The next seal is the closest one ahead of Asha. Placement edits have moved
+  // seals past each other, so their order in the data is not the walking order.
+  const [aheadGate] = candidates
+    .filter(gate => getRouteGateRightEdge(gate) >= playerCenterX - 12)
+    .sort((a, b) => a.x - b.x);
   if (aheadGate) return aheadGate;
 
   return candidates
@@ -132,10 +134,12 @@ export const resolveJourneyChamberEntryTrigger = ({
 
 // A chamber exit puts Asha back on the doorway ledge, inside its entry trigger. The door
 // stays quiet until this says she has stepped off, so leaving never drags her back in.
-export const hasLeftJourneyChamberDoorway = (player, trigger) => {
+// `clearance` widens the doorway for chambers that set Asha down beside the door
+// instead of in it, so the door cannot pull her back in as she walks on past.
+export const hasLeftJourneyChamberDoorway = (player, trigger, clearance = 0) => {
   if (!player || !trigger) return true;
   const centerX = player.x + player.width / 2;
-  if (centerX < trigger.minX || centerX > trigger.maxX) return true;
+  if (centerX < trigger.minX - clearance || centerX > trigger.maxX + clearance) return true;
   return Boolean(player.onGround)
     && Math.abs(player.y + player.height - trigger.footY) > (trigger.footTolerance || 0);
 };

@@ -133,7 +133,9 @@ const spawnEnemy = (template, suffix, x) => ({
   emergenceMaxTimer: suffix.startsWith('scorpion') ? 1.05 : 0.58,
 });
 
-export function updateDesertEntryCollapse(current, dt, enemyTemplates = []) {
+// makeEnemy gives spawned enemies the same combat fields as placed ones. Without it
+// their attack timers become NaN and Asha's hits never count.
+export function updateDesertEntryCollapse(current, dt, enemyTemplates = [], makeEnemy = enemy => enemy) {
   current.desertEntryCollapseState ||= createDesertEntryCollapseState();
   const collapse = current.desertEntryCollapseState;
   const playerCenterX = current.player.x + current.player.width / 2;
@@ -156,10 +158,10 @@ export function updateDesertEntryCollapse(current, dt, enemyTemplates = []) {
     collapse.scarabWaveTriggered = true;
     const scarab = enemyTemplates.find(enemy => enemy.type === 'scarab');
     if (scarab) current.enemies.push(
-      spawnEnemy(scarab, 'scarab-near-1', DESERT_ENTRY_COLLAPSE.fissureStartX - 105),
-      spawnEnemy(scarab, 'scarab-near-2', DESERT_ENTRY_COLLAPSE.fissureStartX - 45),
-      spawnEnemy(scarab, 'scarab-edge', DESERT_ENTRY_COLLAPSE.fissureEndX + 35),
-      spawnEnemy(scarab, 'scarab-far', DESERT_ENTRY_COLLAPSE.fissureEndX + 125),
+      makeEnemy(spawnEnemy(scarab, 'scarab-near-1', DESERT_ENTRY_COLLAPSE.fissureStartX - 105)),
+      makeEnemy(spawnEnemy(scarab, 'scarab-near-2', DESERT_ENTRY_COLLAPSE.fissureStartX - 45)),
+      makeEnemy(spawnEnemy(scarab, 'scarab-edge', DESERT_ENTRY_COLLAPSE.fissureEndX + 35)),
+      makeEnemy(spawnEnemy(scarab, 'scarab-far', DESERT_ENTRY_COLLAPSE.fissureEndX + 125)),
     );
     events.push('scarabs-emerge');
   }
@@ -168,11 +170,11 @@ export function updateDesertEntryCollapse(current, dt, enemyTemplates = []) {
   if (collapse.scarabWaveTriggered && !collapse.scorpionTriggered && liveCollapseScarabs.length <= 1) {
     collapse.scorpionTriggered = true;
     const scorpion = enemyTemplates.find(enemy => enemy.type === 'scorpion');
-    if (scorpion) current.enemies.push(spawnEnemy(
+    if (scorpion) current.enemies.push(makeEnemy(spawnEnemy(
       scorpion,
       'scorpion-far',
       DESERT_ENTRY_COLLAPSE.fissureEndX + 155,
-    ));
+    )));
     events.push('scorpion-emerges');
   }
   if (collapse.scorpionTriggered) {

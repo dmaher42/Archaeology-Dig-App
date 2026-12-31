@@ -9,6 +9,16 @@ Current source-of-truth note:
 - Narrow windows put it top right, beside the shard plaque.
 - Checked from the real enemy positions and as an offline composite. Not yet seen in a browser.
 
+2026-12-31 Egypt start-to-ending pass (branch egypt-first, not merged):
+- Boss fights: the arena camera rested on the middle of arenas up to 3,500px wide, so Anubis, the Uraeus, Bes and the Sphinx were fought off screen. `getBossArenaCameraX` keeps Asha and the boss in view. China and Rome use the same camera.
+- Scribe door: it set Asha down beside its own entrance on the main route and pulled her straight back in. It now stays quiet until she has walked past.
+- Rooms: the threshold hall, Mummification and Scribe rooms let Asha walk off the painted screen, and the Scribe exit was out of sight. Edges, exits and three fragments now sit on the visible room.
+- Rubble scarabs and the far scorpion after the ravine now go through `makeEnemy`; before, their timers were NaN and they could not be beaten.
+- Retrying after Time ran out failed again one second later, for ever. The retry now hands back `RESCUE_TIME_SECONDS`.
+- The goal box names the seal Asha meets first, and tells the player how to leave the threshold hall.
+- Checked by driving the real journey component with key presses, not in a browser: a careful run finishes in 7:13 with no rescues, a clumsy one in 8:42 with two.
+- Owner decisions, not changed: the seals are almost invisible, and each area after the desert repeats one still background.
+
 2026-12-30 Opening cut scene repair (PR 20):
 - Asha's cut scene picture lost its darkest pixels when its black background was removed, leaving holes in her hair and staff. The missing areas are filled in behind the existing picture; no fully solid pixel was changed. The original is in git before this change.
 - The vertical seam was the right edge of `.opening-cinematic-depth-left`. It now fades out, for the Egypt, Rome and China openings.

@@ -169,6 +169,7 @@ export function JourneyPlayerOverlays({
 }) {
   const showDevEnemyPlaytestAssist = import.meta.env.DEV;
   const muralActive = gameState.currentSceneId === 'forgotten-mural-chamber' && gameState.muralEncounterEnabled;
+  const thresholdHallActive = gameState.currentSceneId === 'temple-threshold-hall';
   const muralCluesRead = MURAL_CLUES.filter(clue => gameState.muralInteraction?.objectStates?.[clue.id] === 'inspected').length;
   const muralCounterOpen = muralActive && gameState.enemies?.some(enemy => enemy.id === MURAL_GUARDIAN_ID && enemy.muralCounterTimer > 0);
 
@@ -259,7 +260,14 @@ export function JourneyPlayerOverlays({
                           : `${muralCluesRead}/3 details · E inspect`}</em>
                 </div>
               )}
-              {!bossDomainHudSuppressed && !muralActive && (
+              {thresholdHallActive && (
+                <div className="journey-floating-hud-cluster journey-floating-hud-count journey-floating-hud-gate">
+                  <span>Threshold Hall</span>
+                  <strong>{gameState.templeThresholdHallCleared ? 'The seal has answered' : 'Approach the scarab door'}</strong>
+                  <em>{gameState.templeThresholdHallCleared ? 'Leave through the broken wall on the left' : 'Far right of the hall'}</em>
+                </div>
+              )}
+              {!bossDomainHudSuppressed && !muralActive && !thresholdHallActive && (
                 <div className="journey-floating-hud-cluster journey-floating-hud-count journey-floating-hud-gate">
                   <span>Next seal</span>
                   <strong>{activeHudGateGuidance?.activeGateName || 'Route Seal'}</strong>

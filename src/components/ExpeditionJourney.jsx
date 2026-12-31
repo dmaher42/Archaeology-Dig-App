@@ -13,6 +13,7 @@ import {
   GRAVITY,
   WORLD_WIDTH,
   FIELD_RESCUE_MESSAGE,
+  RESCUE_TIME_SECONDS,
   FIELD_RESCUE_STAMINA_REASON,
   INITIAL_BOSS_SPRITE_LOAD_DELAY_MS,
   KNOWLEDGE_CHALLENGE_FEEDBACK,
@@ -2395,6 +2396,11 @@ export default function ExpeditionJourney({
     // Endurance does not refill by resting, so a retry must hand back enough to
     // win the fight that caused it. Same amount as the Mural Chamber retry.
     current.resources.stamina = Math.max(current.resources.stamina, Math.min(current.upgradeEffects?.maxStamina || 100, 75));
+    // Time never refills either. Without this, one time-out would fail every retry.
+    if (current.resources.time <= 0) {
+      current.resources.time = RESCUE_TIME_SECONDS;
+      current.timeAccumulator = 0;
+    }
     const camera = getCameraFollowTarget(current);
     current.cameraX = camera.targetCameraX;
     current.targetCameraX = camera.targetCameraX;
@@ -5367,7 +5373,7 @@ export default function ExpeditionJourney({
           }
           current.cameraX = scarabQueenCinematic
             ? clampCameraX(boss.x - CANVAS_WIDTH * SCARAB_QUEEN_CINEMATIC_CAMERA_ANCHOR_RATIO)
-            : clampCameraX(((arenaStart + arenaEnd) / 2) - (CANVAS_WIDTH / 2));
+            : getCameraFollowTarget({ ...current, bossIntroTimer: 0 }).targetCameraX;
           current.targetCameraX = current.cameraX;
           current.notice = scarabQueenCinematic ? SCARAB_SEAL_TRIGGER.bossIntroLine : `Developer mode: ${boss.name} encounter ready.`;
           step(0);
