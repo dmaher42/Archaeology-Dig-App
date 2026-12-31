@@ -1,6 +1,6 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH, GROUND_Y } from './journeyConstants';
 import { SCARAB_SEAL_TRIGGER, STAGE_ENTRANCE_FEATURES } from './journeyDataRouter';
-import { clampCameraX, getCameraFollowTarget as getLayoutCameraFollowTarget, worldToScreenX } from './journeyLayout';
+import { clampCameraX, getBossArenaCameraX, getCameraFollowTarget as getLayoutCameraFollowTarget, worldToScreenX } from './journeyLayout';
 import { OPENING_ENTRANCE_STAGE, easeInOutCubic } from './journeyOpeningScenes';
 import { PROP_EDITOR_HANDLE_HIT, PROP_EDITOR_ROTATE_OFFSET } from './journeyRenderPrimitives.js';
 import { clamp, rectsOverlap } from './journeyUtils';
@@ -1089,10 +1089,16 @@ export const getCameraFollowTarget = (current) => {
   if (current.bossDomain && !current.defeatedMiniBosses?.has(current.bossDomain.bossId)) {
     const arenaStart = current.bossDomain.arenaStart ?? playerCenterX - CANVAS_WIDTH * 0.5;
     const arenaEnd = current.bossDomain.arenaEnd ?? playerCenterX + CANVAS_WIDTH * 0.5;
+    const arenaBoss = current.miniBosses?.find(boss => boss.id === current.bossDomain.bossId);
     return {
       mode: 'boss-domain',
       focusTarget: Math.round((arenaStart + arenaEnd) / 2),
-      targetCameraX: clampCameraX(((arenaStart + arenaEnd) / 2) - CANVAS_WIDTH * 0.5),
+      targetCameraX: getBossArenaCameraX({
+        arenaStart,
+        arenaEnd,
+        playerCenterX,
+        bossCenterX: arenaBoss ? arenaBoss.x + arenaBoss.width / 2 : undefined,
+      }),
     };
   }
 

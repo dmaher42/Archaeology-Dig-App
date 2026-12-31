@@ -384,7 +384,8 @@ export const TEMPLE_THRESHOLD_HALL_ENTRY_DISABLED_FOR_BUILD = false;
 export const TEMPLE_THRESHOLD_HALL_CAMERA_X = scaleJourneyX(80);
 export const TEMPLE_THRESHOLD_HALL_BOUNDS = {
   minX: scaleJourneyX(80),
-  maxX: scaleJourneyX(290),
+  // These rooms show one fixed screen, so Asha must not walk past its edge.
+  maxX: TEMPLE_THRESHOLD_HALL_CAMERA_X + CANVAS_WIDTH - 24,
 };
 export const TEMPLE_THRESHOLD_HALL_EXIT_TRIGGER = {
   minX: scaleJourneyX(96),
@@ -394,8 +395,9 @@ export const TEMPLE_THRESHOLD_HALL_EXIT_TRIGGER = {
   footTolerance: 20,
 };
 export const TEMPLE_THRESHOLD_HALL_SEAL_TRIGGER = {
-  minX: scaleJourneyX(210),
-  maxX: scaleJourneyX(246),
+  // The painted scarab door.
+  minX: TEMPLE_THRESHOLD_HALL_CAMERA_X + 880,
+  maxX: TEMPLE_THRESHOLD_HALL_CAMERA_X + 1080,
   maxY: GROUND_Y - 20,
   footY: openingJourneyY(318),
   footTolerance: 24,
@@ -426,7 +428,7 @@ export const MUMMIFICATION_CHAMBER_ENTRY_TRIGGER = {
 export const MUMMIFICATION_CHAMBER_CAMERA_X = scaleJourneyX(520);
 export const MUMMIFICATION_CHAMBER_BOUNDS = {
   minX: scaleJourneyX(520),
-  maxX: scaleJourneyX(760),
+  maxX: MUMMIFICATION_CHAMBER_CAMERA_X + CANVAS_WIDTH - 24,
 };
 export const MUMMIFICATION_CHAMBER_EXIT_TRIGGER = {
   minX: scaleJourneyX(535),
@@ -499,11 +501,12 @@ export const SCRIBE_CHAMBER_ENTRY_TRIGGER = {
 export const SCRIBE_CHAMBER_CAMERA_X = scaleJourneyX(1180);
 export const SCRIBE_CHAMBER_BOUNDS = {
   minX: scaleJourneyX(1188),
-  maxX: scaleJourneyX(1378),
+  maxX: SCRIBE_CHAMBER_CAMERA_X + CANVAS_WIDTH - 24,
 };
 export const SCRIBE_CHAMBER_EXIT_TRIGGER = {
-  minX: scaleJourneyX(1350),
-  maxX: scaleJourneyX(1372),
+  // The painted door on the right wall.
+  minX: SCRIBE_CHAMBER_CAMERA_X + 1000,
+  maxX: SCRIBE_CHAMBER_CAMERA_X + 1096,
   maxY: GROUND_Y - 20,
   footY: openingJourneyY(318),
   footTolerance: 20,

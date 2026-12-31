@@ -53,6 +53,8 @@ export const COMBAT_DAMAGE_SCALE = 10;
 // journey update loop and HUD; the survival logic that reads them stays in the component.
 export const LOW_STAMINA_WARNING = 'Endurance low — avoid another hit.';
 export const FIELD_RESCUE_MESSAGE = 'You were forced back to the last checkpoint. Recover and try again.';
+// Seconds handed back when a retry starts with no Time left (a full run starts with 900).
+export const RESCUE_TIME_SECONDS = 300;
 export const FIELD_RESCUE_STAMINA_REASON = 'Endurance overwhelmed.';
 export const EXHAUSTED_RECOVERY_RATE = 4; // Endurance per second while exhausted at zero
 export const EXHAUSTED_RECOVERY_CEILING = 15; // auto-recovery stops here; enough to dodge once

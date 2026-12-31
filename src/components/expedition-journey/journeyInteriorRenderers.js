@@ -1033,9 +1033,13 @@ export function drawScribeLockedChamberInteriorFrame(ctx, current, now, deps) {
     ctx.shadowBlur = 0;
     ctx.font = '10px Cinzel, serif';
     ctx.fillStyle = '#3b2614';
-    ctx.fillText('NAME WITNESS', pedestalX, pedestalY - 31);
-    ctx.fillText('QUEEN DOOR', pedestalX, pedestalY - 21);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('NAME WITNESS', pedestalX, pedestalY - 32, 62);
+    ctx.fillText('QUEEN DOOR', pedestalX, pedestalY - 21, 62);
 
+    // The painted room already has its door; draw one only while that art is missing.
+    if (!hasInteriorAsset) {
     const exitX = worldToScreenX(SCRIBE_CHAMBER_EXIT_TRIGGER.minX + 24, current.cameraX);
     ctx.fillStyle = unlocked ? 'rgba(13, 49, 38, 0.84)' : 'rgba(28, 18, 13, 0.94)';
     ctx.beginPath();
@@ -1048,6 +1052,7 @@ export function drawScribeLockedChamberInteriorFrame(ctx, current, now, deps) {
       ctx.fillStyle = 'rgba(250, 204, 21, 0.28)';
       ctx.fillRect(exitX - 22, GROUND_Y - 100, 76, 12);
       ctx.fillRect(exitX + 10, GROUND_Y - 160, 12, 142);
+    }
     }
 
     ctx.globalAlpha = 0.36;

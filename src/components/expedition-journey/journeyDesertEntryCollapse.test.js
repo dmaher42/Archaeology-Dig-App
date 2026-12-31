@@ -15,7 +15,7 @@ import {
 } from './journeyDesertEntryCollapse.js';
 import { GRAVITY, GROUND_Y, MOVE_SPEED, PLAYER_HEIGHT, PLAYER_WIDTH } from './journeyConstants.js';
 import { CHECKPOINTS, DESERT_ENTRY_COLLAPSE_PLATFORMS, PLATFORMS, STORY_PROPS } from './journeyDataRouter.js';
-import { getPlatformSurfaceYAtX, isLandingOnPlatform } from './journeyUtils.js';
+import { getPlatformSurfaceYAtX, isLandingOnPlatform, makeEnemy } from './journeyUtils.js';
 
 const templates = [
   { id: 'scarab-template', name: 'Scarab', type: 'scarab', width: 36, height: 26 },
@@ -183,4 +183,21 @@ test('a lost fight in the desert can be read, retried and won', () => {
   assert.match(read('../ExpeditionJourney.jsx'), /const cp = current\.activeCheckpoint;[\s\S]{0,600}?maxStamina \|\| 100, 75\)/);
   assert.match(read('../../styles/index/10-hud-combat.css'), /\.failure-card \.premium-action-btn \{\s*background: #7f1d1d !important;/);
   assert.match(read('./renderer/rendererEffectsOverlays.js'), /ctx\.strokeText\(`-\$\{player\.lastDamage\} ENDURANCE`[\s\S]{0,40}?ctx\.fillText\(`-\$\{player\.lastDamage\} ENDURANCE`/);
+});
+
+test('enemies that climb out of the rubble can fight and be beaten like placed ones', () => {
+  const current = makeCurrent();
+  current.player.x = DESERT_ENTRY_COLLAPSE.triggerX;
+  const placed = templates.map(template => ({ ...template, y: 560, health: 2, damage: 5, speed: 40 }));
+  for (let i = 0; i < 120; i += 1) updateDesertEntryCollapse(current, 0.1, placed, makeEnemy);
+  current.player.x = DESERT_ENTRY_COLLAPSE.fissureEndX + 60;
+  for (let i = 0; i < 40; i += 1) updateDesertEntryCollapse(current, 0.1, placed, makeEnemy);
+  assert.ok(current.enemies.length >= 4, `only ${current.enemies.length} enemies appeared`);
+  for (const enemy of current.enemies) {
+    for (const field of ['x', 'y', 'health', 'attackCooldown', 'attackTimer', 'attackWindup']) {
+      assert.ok(Number.isFinite(enemy[field]), `${enemy.id} has no usable ${field}`);
+    }
+  }
+  const simulation = readFileSync(new URL('./useJourneySimulation.js', import.meta.url), 'utf8');
+  assert.match(simulation, /updateDesertEntryCollapse\(current, dt, ENEMIES, makeEnemy\)/);
 });

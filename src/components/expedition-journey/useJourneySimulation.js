@@ -128,6 +128,7 @@ import {
 } from './journeyDataRouter';
 import {
   clampCameraX,
+  getBossArenaCameraX,
   getCameraFollowStep,
   JOURNEY_CAMERA,
   JOURNEY_VIEWPORT,
@@ -1309,7 +1310,7 @@ export function useJourneySimulation({
 
     current.trapStates ??= {};
     if (scopedJourneyAssetPacks.isEgyptJourney && !isInteriorChamberScene(current)) {
-      const collapseEvents = updateDesertEntryCollapse(current, dt, ENEMIES);
+      const collapseEvents = updateDesertEntryCollapse(current, dt, ENEMIES, makeEnemy);
       if (collapseEvents.includes('fracture-start')) {
         current.notice = 'The processional road groans beneath the sand.';
         current.cameraShakeTimer = Math.max(current.cameraShakeTimer, 2.8);
@@ -2058,8 +2059,11 @@ export function useJourneySimulation({
       const exitedDoorTrigger = {
         [JOURNEY_SCENE_IDS.MUMMIFICATION_CHAMBER]: mummificationEntryTrigger,
         [JOURNEY_SCENE_IDS.FORGOTTEN_MURAL_CHAMBER]: forgottenMuralEntryTrigger,
+        [JOURNEY_SCENE_IDS.SCRIBE_LOCKED_CHAMBER]: scribeEntryTrigger,
       }[current.exitedChamberSceneId];
-      if (hasLeftJourneyChamberDoorway(player, exitedDoorTrigger)) current.exitedChamberSceneId = null;
+      // The Scribe exit sets Asha down just left of its door, on the main route.
+      const doorClearance = current.exitedChamberSceneId === JOURNEY_SCENE_IDS.SCRIBE_LOCKED_CHAMBER ? 60 : 0;
+      if (hasLeftJourneyChamberDoorway(player, exitedDoorTrigger, doorClearance)) current.exitedChamberSceneId = null;
     }
 
     const mummificationChamberDoorwayActive = scopedJourneyAssetPacks.isEgyptJourney
@@ -2188,6 +2192,7 @@ export function useJourneySimulation({
     }
 
     const scribeDoorwayActive = scopedJourneyAssetPacks.isEgyptJourney
+      && current.exitedChamberSceneId !== JOURNEY_SCENE_IDS.SCRIBE_LOCKED_CHAMBER
       && currentSceneId === JOURNEY_SCENE_IDS.EXTERIOR
       && player.onGround
       && forgottenMuralPlayerCenterX >= scribeEntryTrigger.minX
@@ -4103,7 +4108,12 @@ export function useJourneySimulation({
         current.cameraShakeStrength = Math.max(current.cameraShakeStrength, scarabQueenCinematic ? 0.42 : 0.32);
         const arenaCamera = scarabQueenCinematic
           ? clampCameraX(b.x - CANVAS_WIDTH * SCARAB_QUEEN_CINEMATIC_CAMERA_ANCHOR_RATIO)
-          : clampCameraX(((arenaStart + arenaEnd) / 2) - (CANVAS_WIDTH / 2));
+          : getBossArenaCameraX({
+            arenaStart,
+            arenaEnd,
+            playerCenterX: player.x + player.width / 2,
+            bossCenterX: b.x + b.width / 2,
+          });
         current.cameraX = arenaCamera;
         current.targetCameraX = arenaCamera;
         current.cameraMode = 'boss-domain';
